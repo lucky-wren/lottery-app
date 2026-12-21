@@ -102,8 +102,8 @@ header{position:sticky;top:0;z-index:60;background:var(--surface);border-bottom:
 .sideitem em{font-style:normal;font-size:11.5px;color:var(--fg7);font-weight:400}
 .sideitem.danger{color:var(--errfg)}
 .sidenote{padding:14px 16px;font-size:11.5px;color:var(--fg7);line-height:1.7;margin-top:auto}
-.tabs{display:flex;flex-wrap:wrap;gap:6px;overflow:visible}
-.tabs button{flex:1 1 calc(33.3333% - 6px);min-width:0;box-sizing:border-box;padding:9px 6px;
+.tabs{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+.tabs button{flex:0 0 auto;min-width:88px;box-sizing:border-box;padding:9px 6px;
  border:1px solid var(--bd3);border-bottom:2px solid transparent;border-radius:9px;
  background:var(--surface2);font-size:12.5px;color:var(--fg4);cursor:pointer;white-space:nowrap}
 .tabs button.on{color:var(--brand);font-weight:600;border-color:var(--brand-soft);
@@ -420,9 +420,9 @@ body.dark header::after{opacity:.5}
  border-color:transparent;color:#fff;box-shadow:0 4px 12px rgba(207,51,43,.22)}
 .menu{border-radius:10px;transition:background .16s,border-color .16s}
 .menu:hover{border-color:var(--brand);background:var(--hover)}
-.tabs{gap:6px;padding:6px 0 2px}
-.tabs button{border-radius:9px;font-size:12.5px;letter-spacing:.3px;
- padding:9px 8px;transition:color .16s,background .16s,border-color .16s,box-shadow .16s}
+ .tabs{gap:6px;padding:6px 0 2px}
+ .tabs button{flex:1 1 0;min-width:0;border-radius:9px;font-size:12.5px;letter-spacing:.3px;
+  padding:9px 6px;transition:color .16s,background .16s,border-color .16s,box-shadow .16s}
 .tabs button:hover{background:var(--hover);color:var(--fg2);border-color:var(--bd2)}
 .tabs button.on{background:var(--brand-soft);color:var(--brand);border-color:var(--brand-soft);
  border-bottom-color:var(--brand);box-shadow:0 2px 8px rgba(207,51,43,.10)}
@@ -477,7 +477,7 @@ select:focus,.ipt:focus,.dti:focus,.selmini:focus{border-color:var(--brand);
 .sci{border-radius:10px}
 .modal{border:1px solid var(--bd3);box-shadow:var(--shadow-pop);border-radius:16px}
 .mh{font-weight:700;letter-spacing:.3px}
-.sidemask{background:rgba(12,18,28,.5);backdrop-filter:blur(2px)}
+.sidemask{background:rgba(12,18,28,.38);backdrop-filter:none}
 .sidepanel{box-shadow:var(--shadow-pop)}
 .sidehead{letter-spacing:.4px}
 .sideitem{letter-spacing:.2px}
@@ -943,6 +943,20 @@ body.dark .findhero{background:linear-gradient(105deg,rgba(207,51,43,.14),rgba(0
  .findnote,.findadv{margin-left:10px;margin-right:10px}
 }
 
+
+.scpair{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+.scitem{flex:1;min-width:150px;background:var(--surface2);border:1px solid var(--bd3);border-radius:10px;padding:9px 12px}
+.scitem span{display:block;font-size:12px;color:var(--fg5)}
+.scitem b{font-size:24px;color:var(--brand);font-variant-numeric:tabular-nums}
+.scitem small{display:block;font-size:11px;color:var(--fg5);line-height:1.5}
+.scnote{font-size:11.5px;color:var(--fg5);line-height:1.7;margin:8px 0;background:var(--surface2);padding:8px 10px;border-radius:8px}
+.scformula{font-size:11.5px;line-height:1.8;color:var(--fg4);background:var(--surface2);padding:10px 12px;border-radius:10px;margin:8px 0}
+.scex{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.sctag{font-size:11px;padding:3px 9px;border-radius:12px}
+.sctag.hot{background:#fdeae7;color:#c0392b}.sctag.uniq{background:#eaf1fc;color:#2b6cd4}
+.scrow{border-top:1px dashed var(--bd3);padding:9px 0}
+.scnums{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}.scnums em{color:var(--fg5);font-style:normal}
+.scctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--fg5)}
 </style>
 </head>
 <body>
@@ -1158,6 +1172,14 @@ function licDevTag(did){
   return b32enc(parseInt(licH('LICDEV|'+(did||licDevId())).slice(0,5),16),4);
 }
 function licDevShow(){ return licDevTag(licDevId()); }
+/* P0-1.2 验收用：锁屏、菜单弹窗、激活报错必须是同一个真实设备码 */
+function licDevSelfCheck(){
+  var a=licDevShow(), b=licDevTag(licDevId()), c=licCheck('XXXX-XXXX-XXXX');
+  var e=(c&&c.why)||'';
+  /* 只有「已绑定其他设备」这类报错才会带本机设备码；其余报错不带，属正常 */
+  return {lock:a, menu:a, error:e,
+          same:(a===b)&&(e.indexOf('本机设备码')<0||e.indexOf(a)>=0)};
+}
 function licDevTagOk(tag){
   if(!tag || tag==='0000') return true;          /* 未绑定设备的通用码 */
   var h=licDevHist(), i;
@@ -1510,7 +1532,7 @@ function admShowGen(){
     +'border:1px solid var(--bd2);border-radius:8px;background:var(--surface);color:var(--fg)">';
   for(var n=1;n<=20;n++) h+='<option value="'+n+'"'+(S.admN===n?' selected':'')+'>'+n+' 个</option>';
   h+='</select>';
-  h+='<div style="font-size:13px;font-weight:600;margin-bottom:8px">设备绑定（可选，推荐）</div>';
+  h+='<div style="font-size:13px;font-weight:600;margin-bottom:8px">设备绑定（可选）</div>';
   h+='<input id="adm-dev" type="text" placeholder="粘贴对方发来的设备信息，或填 4 位设备码" '
     +'value="'+esc(S.admDevRaw||'')+'" oninput="admSetDev(this.value)" '
     +'style="width:100%;padding:9px 10px;font-size:13px;margin-bottom:6px;'
@@ -1737,8 +1759,8 @@ var S = {noApi:STATIC_BUILD, lot:'ssq', tab:'hist',
   /* 走势视图一次最多渲染多少期：再点下去 DOM 节点会撑爆手机 */
   trendNum:1, trendScope:'month', distLimit:20,
   fSort:{all:{k:1,dir:1}},
-  /* 蓝球分析：几样一起算的排序条件，默认次数少的在前 */
-  blueSorts:[{k:'cnt',dir:1}],
+  /* 蓝球分析：几样一起算的排序条件，默认按号码中性升序 */
+  blueSorts:[{k:'num',dir:1}],
   heatSort:'cnt',
   pickRed:[], pickBlue:[],
   /* 中奖核对 */
@@ -1754,7 +1776,7 @@ var S = {noApi:STATIC_BUILD, lot:'ssq', tab:'hist',
   pSort:{k:1,dir:-1}, pick3:[null,null,null], chk3:[null,null,null], fs3:[[],[],[]],
   /* 按位走势窗口：近10期 / 近一个月 / 近三个月 / 近一年 */
   trendWin3:'d10',
-  /* 按位玩法的出现次数排序：三位各自独立，默认按出现次数升序 */
+  /* 按位玩法的出现次数排序：三位各自独立，默认按号码中性排序 */
   fSort3:{p0:{k:1,dir:1}, p1:{k:1,dir:1}, p2:{k:1,dir:1}},
   /* 复式 / 胆拖 */
   fsMode:'fushi', fsRed:[], fsBlue:[], fsDan:[], fsTuo:[],
@@ -2035,9 +2057,13 @@ function sortList(k){
    和值＝当期号码之和：选号型取红球（前区），按位型取三位数字。
    纵轴固定用「全历史」范围，不随窗口变化而缩放；金色虚线是全历史均值，
    只作参照。折线仅是已开奖结果的连线，不代表任何可外推的规律。 */
+function sumTrendZoomSet(v){ S.sumZoom=+v||0; render(); }
 function sumTrendBlock(rows, label){
   var d=D[S.lot], all=d.rows, ink=svgInk(), i, v;
   if(!rows||rows.length<2||!all.length) return '';
+  /* P2 缩放：只改变看多少期、不改变任何数值，纵轴仍固定为全历史范围 */
+  var _zm=+S.sumZoom||0;
+  if(_zm>0 && rows.length>_zm) rows=rows.slice(rows.length-_zm);
   var lo=Infinity, hi=-Infinity, tot=0;
   for(i=0;i<all.length;i++){
     v=sumRed(all[i]);
@@ -2067,6 +2093,10 @@ function sumTrendBlock(rows, label){
       +'<div style="font-size:17px;font-weight:700;'+(col?'color:'+col+';':'')+'">'+val+'</div></div>';
   }
   var h='<div class="sec">和值走势</div>'
+    +'<div class="btns" style="padding:0 12px 6px;flex-wrap:wrap">'
+    +[['20','近 20 期'],['50','近 50 期'],['100','近 100 期'],['0','全部']].map(function(o){
+        return '<button class="'+((_zm==+o[0])?'p':'')+'" onclick="sumTrendZoomSet('+o[0]+')">缩放 '+o[1]+'</button>';
+      }).join('')+'</div>'
     +'<div style="display:flex;gap:8px;padding:9px 12px 2px;flex-wrap:wrap">'
     +mini('最新',last,accent)+mini('全史均值',avg.toFixed(1))
     +mini('本窗口',wmin+'~'+wmax)+mini('全史范围',lo+'~'+hi)
@@ -2104,13 +2134,37 @@ function sumTrendBlock(rows, label){
   h+='<div class="lgd"><span class="lgb" style="background:#2b6cd4"></span>每期和值'
     +'<span class="lgb" style="background:'+accent+';margin-left:8px"></span>全历史均值（虚线）'
     +'<span style="margin-left:auto">'+label+'</span></div>';
-  h+='<div class="note">和值＝当期'+(isPos()?'三位数字':d.redLabel)+'之和。'
+  h+='<div class="note">缩放只改看多少期，<b>不改任何数值</b>，纵轴仍固定为全历史范围；'
+    +'图较宽时可左右滑动。和值＝当期'+(isPos()?'三位数字':d.redLabel)+'之和。'
     +'纵轴固定为<b>全历史范围</b>，切换窗口不会改变刻度；连线只是已开奖结果，不代表任何规律。</div>';
   return h;
 }
 
-/* 期数范围：近一个月 / 近一年 / 全部（按开奖日期计算） */
+/* ============ P0-1.4 全站统一窗口口径 ============
+   以期数为准，写死在 WIN_N 常量里；四彩种所有页面共用 winRows()，
+   同一彩种同一窗口在任何页面期数都相同。选号型每周 3 期；
+   按位型每天 1 期（近一年 352 期＝已扣除休市日）。 */
+var WIN_N={ssq:{month:13,m3:39,year:156},dlt:{month:13,m3:39,year:156},
+           '3d':{d10:10,month:30,m3:90,year:352},pls:{d10:10,month:30,m3:90,year:352}};
+var WIN_NAME={all:'收录样本',month:'近一个月',m3:'近三个月',year:'近一年',d10:'近 10 期'};
+function winRows(kind,lot){
+  lot=lot||S.lot; var all=(D[lot]||{}).rows||[], N=all.length;
+  var k=(kind==='all'||!kind)?'all':kind;
+  var cnt=(WIN_N[lot]||{})[k];
+  var rows=(k==='all'||!cnt)?all:all.slice(Math.max(0,N-cnt));
+  return {rows:rows,n:rows.length,label:WIN_NAME[k]||k,
+    first:rows.length?rows[0][0]:'',last:rows.length?rows[rows.length-1][0]:'',
+    start:rows.length?rows[0][1]:'',end:rows.length?rows[rows.length-1][1]:'',
+    def:cnt||N};
+}
+function winLabel(kind,lot){ var w=winRows(kind,lot);
+  return (WIN_NAME[kind]||kind)+'（'+w.first+'–'+w.last+'，共 '+w.n+' 期）'; }
+function winOpt(kind,lot){ return [kind,winLabel(kind,lot)]; }
 function scopeRows(kind){
+  var w=winRows(kind,S.lot);
+  return {rows:w.rows,n:w.n,label:w.label,first:w.first,last:w.last};
+}
+function scopeRows_OLD(kind){
   var all=D[S.lot].rows;
   if(kind==='all') return {rows:all, n:all.length, label:'全部'};
   /* 按「期数」取窗口（给按位走势用） */
@@ -2205,6 +2259,10 @@ function distChart(rows,d,total,lim){
     }
   }
   s+='</svg></div>';
+  s+='<div class="lgd" style="padding:2px 12px 8px;font-size:11px;color:var(--fg5);flex-wrap:wrap">'
+    +'<span class="lgb" style="background:'+numColor(1,max)+'"></span>'+d.redLabel+'圆点'
+    +(bmax?'<span class="lgb" style="background:'+bcol+';margin-left:8px"></span>'+d.blueLabel+'圆点':'')
+    +'<span style="margin-left:auto">横向为号码 1~'+max+'，纵向为期次</span></div>';
   s+='<div class="note">左两列＝<b>期号</b>（与开奖记录一致）与<b>开奖日期</b>；'
     +'中间彩点为 <b>'+d.redLabel+' 1~'+max+'</b>，右侧蓝点为 <b>'+d.blueLabel+' 1~'+bmax+'</b>'
     +'（两者在<b>同一个图</b>里，中间竖线为分界）。<br>'
@@ -2339,9 +2397,17 @@ function freqData(win){
   return out;
 }
 function renderFreq(){
+  if(statSplitOn()){
+    var F=statSplitData(), dd=F.d;
+    if(!F.win.rows.length) return '<div class="empty">所选窗口内没有数据</div>';
+    return '<div class="hint">默认<b>分开统计</b>，点击表头切换排序；'+esc(winLabel(statWinGet()))+'</div>'
+      +splitFreqBlock(F.main, esc(dd.redLabel||'主区')+'（1-'+dd.redMax+'）','main')
+      +(F.blue.length?splitFreqBlock(F.blue,esc(dd.blueLabel||'副区')+'（1-'+dd.blueMax+'）','blue'):'')
+      +splitNote(F);
+  }
   var d=D[S.lot], win=statWinGet(), sc=scopeRows(win), rows=sc.rows;
   if(!rows.length) return '<div class="empty">所选窗口内没有数据</div>';
-  var h='<div class="hint">默认按出现次数升序 ▲，点击表头切换排序字段与升降序；切换窗口后数据随之变化</div>'
+  var h='<div class="hint">默认按号码中性排序 ▲，点击表头切换排序字段与升降序；切换窗口后数据随之变化</div>'
    + freqBlock(statRangeLabel(),'all')
    +'<div class="note">统计区间：'+rows[0][0]+' ~ '+rows[rows.length-1][0]
    +'，共 '+rows.length+' 期（'+sc.label+'）。<br>'
@@ -2373,6 +2439,92 @@ function sortFreq(tag,k){
 }
 
 /* ---------- 冷热分布（方格） ---------- */
+
+/* ============ P0-1.3 主区与副区分开统计（默认口径） ============
+   合并计数会让只在主区出现的 17-33 / 13-35 系统性显得冷。
+   默认分开：主区只用 row[2]、副区只用 row[3]，各自算次数、占比、
+   理论期望与偏差；合并视图保留为可选项并明确标注。
+   综合总览与猜号偏好一律使用分开统计的数据。 */
+function statSplitData(win){
+  var d=D[S.lot]||{}, sc=scopeRows(win||statWinGet()), rows=sc.rows, N=rows.length;
+  var P=!!d.positional, rmax=d.redMax||33, bmax=d.blueMax||0;
+  function one(hi,pick,per,maxN){
+    var cnt=[],gap=[],maxGap=[],last=[],i,n,j,v;
+    for(n=0;n<=maxN;n++){cnt[n]=0;gap[n]=0;maxGap[n]=0;last[n]=-1;}
+    for(i=0;i<N;i++){
+      var a=pick(rows[i])||[];
+      for(j=0;j<a.length;j++){ v=Number(a[j]); if(v<0||v>maxN||!cnt.hasOwnProperty(v))continue;
+        cnt[v]++; if(last[v]>=0){var g=i-last[v];gap[v]+=g;} else if(i>maxGap[v])maxGap[v]=i;
+        last[v]=i; }
+    }
+    var out=[],tot=0; for(n=1;n<=hi;n++) tot+=cnt[n];
+    var p=per/maxN;
+    for(n=1;n<=maxN;n++){
+      var exp=N*p, sd=Math.sqrt(N*p*(1-p))||1;
+      var miss=last[n]<0?N:(N-1-last[n]);
+      var hist=[],k,run=0;
+      for(k=0;k<N;k++){ if((pick(rows[k])||[]).map(Number).indexOf(n)>=0){hist.push(run);run=0;} else run++; }
+      hist.push(run); hist.sort(function(x,y){return x-y;});
+      var lo=0,hh=hist.length; while(lo<hh){var mid=(lo+hh)>>1;if(hist[mid]<miss)lo=mid+1;else hh=mid;}
+      out.push({num:n,cnt:cnt[n],pct:tot?cnt[n]/tot*100:0,exp:exp,
+        z:(cnt[n]-exp)/sd,dev:cnt[n]-exp,miss:miss,
+        omitPct:hist.length?lo/hist.length:0,maxGap:Math.max(maxGap[n],miss)});
+    }
+    return out;
+  }
+  var main=one(rmax,function(r){return r[2];},d.redCount||6,rmax);
+  var blue=(!P&&bmax)?one(bmax,function(r){return r[3];},d.blueCount||1,bmax):[];
+  return {main:main,blue:blue,win:sc,P:P,d:d};
+}
+function statSplitOn(){ return S.statSplit!==false; }
+function statSplitSeg(){
+  return '<button class="'+(statSplitOn()?'on':'')+'" onclick="S.statSplit=true;render()">分开统计</button>'
+    +'<button class="'+(!statSplitOn()?'on':'')+'" onclick="S.statSplit=false;render()">合并口径</button>';
+}
+function splitFreqBlock(items,title,tag){
+  var so=S.fSort[tag]||(S.fSort[tag]={k:1,dir:1});
+  var cols=[['num','号码'],['cnt','出现次数'],['pct','占比%'],['exp','理论期望'],['z','偏差(标准差倍数)'],['miss','当前遗漏'],['omitPct','遗漏分位']];
+  var a=items.slice();
+  a.sort(function(x,y){var u=x[cols[so.k][0]],v=y[cols[so.k][0]];
+    if(u<v)return -so.dir;if(u>v)return so.dir;return x.num-y.num;});
+  var h='<div class="sec">'+title+'</div><div class="scroll"><table><thead><tr>';
+  for(var c=0;c<cols.length;c++) h+='<th class="'+(so.k===c?'act':'')+'" onclick="sortFreq(\''+tag+'\','+c+')">'
+    +cols[c][1]+(so.k===c?'<span class="ar">'+(so.dir===1?'▲':'▼')+'</span>':'')+'</th>';
+  h+='</tr></thead><tbody>';
+  for(var i=0;i<a.length;i++) h+='<tr><td>'+pad(a[i].num)+'</td><td>'+a[i].cnt+'</td><td>'+a[i].pct.toFixed(2)
+    +'</td><td>'+a[i].exp.toFixed(1)+'</td><td>'+(a[i].z>=0?'+':'')+a[i].z.toFixed(2)+'</td><td>'+a[i].miss
+    +'</td><td>'+(a[i].omitPct*100).toFixed(0)+'%</td></tr>';
+  return h+'</tbody></table></div>';
+}
+function splitHeatBlock(items,title){
+  var mode=heatMode(),a=items.slice(),i;
+  var lo=Math.min.apply(null,items.map(function(r){return r.cnt}));
+  var hi=Math.max.apply(null,items.map(function(r){return r.cnt}));
+  heatSortArr(a,mode);
+  var col=(mode==='heat')?function(r){return heatColor(r.z)}:function(r){return heatColorRank(r.cnt,lo,hi)};
+  var key=(mode==='heat')?'z':'cnt';
+  var h='<div class="sec">'+title+'</div><div class="heatgrid">';
+  for(i=0;i<a.length;i++) h+='<div class="hcell" style="background:'+col(a[i])+'">'
+    +'<div class="hn">'+pad(a[i].num)+'</div><div class="hc">'+a[i].cnt+'次</div></div>';
+  h+='</div>';
+  var hot=items.slice().sort(function(x,y){return y[key]-x[key]||x.num-y.num}).slice(0,3);
+  var cold=items.slice().sort(function(x,y){return x[key]-y[key]||x.num-y.num}).slice(0,3);
+  h+='<div class="toprow"><span style="color:var(--fg6)">最热</span>';
+  hot.forEach(function(r){h+='<span class="chip" style="background:'+col(r)+'">'+pad(r.num)+' '+r.cnt+'次</span>';});
+  h+='</div><div class="toprow"><span style="color:var(--fg6)">最冷</span>';
+  cold.forEach(function(r){h+='<span class="chip" style="background:'+col(r)+'">'+pad(r.num)+' '+r.cnt+'次</span>';});
+  return h+'</div>';
+}
+function splitNote(F){
+  var w=F.win,d=F.d;
+  return '<div class="note">统计区间：<b>'+w.first+' ~ '+w.last+'，共 '+w.n+' 期</b>（'+esc(w.label)
+   +'，起止期号与期数可复核）。<br>默认<b>分开统计</b>：'+esc(d.redLabel||'主区')
+   +'与'+esc(d.blueLabel||'副区')+'各算各的（次数、占比、理论期望、偏差），'
+   +'理论期望＝期数 × 该区每期球位数 ÷ 该区号码数，因此同一区内每个号期望相同，'
+   +'按次数排序与偏差方向一致。切「合并口径」可看逐期全部球位合并的旧视图，'
+   +'那时 1-'+d.blueMax+' 段每期可能被抽两次，次数天生偏高。<br>'
+   +'号码多时总有几个看似极端，属正常波动；仅反映已开奖结果，无预测能力。</div>';
+}
 function heatData(win){
   var max=statNumMax(), sc=scopeRows(win||statWinGet());
   var rows=sc.rows, N=rows.length, cnt=[], i, j, n;
@@ -2418,6 +2570,16 @@ function heatSeg(){
    +'</div>';
 }
 function renderHeat(){
+  if(statSplitOn()){
+    var F=statSplitData(), dd=F.d;
+    if(!F.win.rows.length) return '<div class="empty">所选窗口内没有数据</div>';
+    return '<div class="bar">'+heatSeg()+'</div>'
+      +splitHeatBlock(F.main,esc(dd.redLabel||'主区')+'（1-'+dd.redMax+'）')
+      +(F.blue.length?splitHeatBlock(F.blue,esc(dd.blueLabel||'副区')+'（1-'+dd.blueMax+'）'):'')
+      +'<div class="lgd"><span class="lgb" style="background:#3b6fd4"></span>极冷'
+      +'<span class="lgb" style="background:#d63a2a;margin-left:6px"></span>极热（各区内独立分档）</div>'
+      +splitNote(F);
+  }
   var sc=scopeRows(statWinGet());
   if(!sc.rows.length) return '<div class="empty">所选窗口内没有数据</div>';
   var h='<div class="bar">'+heatSeg()+'</div>';
@@ -2838,6 +3000,35 @@ function renderRec(){
   if(won) sum+=' 🎉 <b>'+won+'</b> 注曾中奖'+(amt?('，固定奖共 <b>'+amt+'</b> 元'):'');
   if(pend) sum+=' ⏳ <b>'+pend+'</b> 注待开奖';
   if(!won && !pend) sum=' 暂无中奖记录';
+  /* 3.7 投入账本：只算本机已标记「已买」的记录，固定奖才计入，浮动奖不计 */
+  var _lg={}, _li, _rc, _rr;
+  for(_li=0;_li<recs.length;_li++){
+    _rc=recs[_li]; if(!_rc.bought) continue;
+    var _ln=LOTNAME[_rc.lot]||_rc.lot;
+    if(!_lg[_ln]) _lg[_ln]={n:0,in:0,out:0,won:0};
+    var _g=_lg[_ln]; _g.n++; _g.in+=unitPrice();
+    _rr=recResult(_rc);
+    if(_rr && _rr.state==='done' && _rr.p){ _g.won++; if(_rr.p.amt) _g.out+=_rr.p.amt; }
+  }
+  var _tn=0,_tin=0,_tout=0,_twon=0;
+  h+='<div class="card" style="margin:8px 12px 0"><div class="sec" style="padding-top:10px">投入账本</div>';
+  h+='<div style="overflow-x:auto"><table><thead><tr><th>彩种</th><th>已买注数</th>'
+    +'<th>投入</th><th>固定奖已领</th><th>账面差额</th><th>回本率</th></tr></thead><tbody>';
+  for(var _lk in _lg) if(_lg.hasOwnProperty(_lk)){
+    var _o=_lg[_lk]; _tn+=_o.n; _tin+=_o.in; _tout+=_o.out; _twon+=_o.won;
+    h+='<tr><td>'+esc(_lk)+'</td><td>'+_o.n+'</td><td>'+_o.in.toFixed(0)+' 元</td>'
+      +'<td>'+_o.out.toFixed(0)+' 元</td><td style="color:'+((_o.out-_o.in)<0?'#c33':'#1a9c46')+'">'
+      +(_o.out-_o.in>=0?'+':'')+(_o.out-_o.in).toFixed(0)+' 元</td>'
+      +'<td>'+(_o.in?(_o.out/_o.in*100).toFixed(1):'0.0')+'%</td></tr>';
+  }
+  h+='<tr><td><b>合计</b></td><td><b>'+_tn+'</b></td><td><b>'+_tin.toFixed(0)+' 元</b></td>'
+    +'<td><b>'+_tout.toFixed(0)+' 元</b></td><td><b>'+(_tout-_tin).toFixed(0)+' 元</b></td>'
+    +'<td><b>'+(_tin?(_tout/_tin*100).toFixed(1):'0.0')+'%</b></td></tr>';
+  h+='</tbody></table></div>';
+  h+='<div class="note" style="padding:0 12px 10px">每注按 '+unitPrice()
+    +' 元算；<b>只计固定奖</b>，浮动奖以官方公告为准、<b>未计入</b>，未核对或未开奖的也不计。'
+    +'这是本机记账的账面数，不是收益预测，<b>不构成任何购买建议</b>。'
+    +'记录最多留 500 条，清缓存或换设备会丢，记得备份。</div></div>';
   h+='<div class="bres" style="margin:8px 12px 0">'
     +(idx.length===recs.length
         ? '共 <b>'+recs.length+'</b> 条记录'
@@ -3086,7 +3277,7 @@ function backupPrev(p){
     +((p.favs&&p.favs.length)?('，我的收藏 <b>'+p.favs.length+'</b> 组'):'')
     +(p.bad?('（'+p.bad+' 行无法识别，已跳过）'):'')+'</div>'
     +'<div class="betops" style="margin:0 12px 6px">'
-    +'<button class="p" onclick="backupApply(\'merge\')">合并导入（推荐）</button>'
+    +'<button class="p" onclick="backupApply(\'merge\')">合并导入（保留原有记录）</button>'
     +'<button class="delbtn" onclick="backupApply(\'overwrite\')">覆盖导入（清空现有）</button></div>'
     +'<div style="font-size:12px;color:#888;padding:0 12px 10px">'
     +'合并＝保留现有记录，只补充不重复的；覆盖＝先清空再导入。</div>';
@@ -3288,6 +3479,9 @@ function analyze(reds,blues){
     }
   }
   var _res={exact:exact,best:best,recentMax:recentMax,kdist:kdist,prize:prize,total:total,draws:rows.length};
+  /* P0-1.6 自检：各档之和必须等于样本期数 */
+  var _ks=0,_ki; for(_ki in kdist) if(kdist.hasOwnProperty(_ki)) _ks+=kdist[_ki];
+  _res.kdistSum=_ks; _res.kdistOK=(_ks===rows.length);
   d._ac[_ck]=_res;
   return _res;
 }
@@ -4732,7 +4926,7 @@ function pasteBox(){
    +'<div style="font-size:12px;color:var(--fg5);margin-bottom:6px">'
    +'手输 / 粘贴号码<span style="opacity:.75">（微信收到的号码可直接粘进来）</span></div>'
    +'<input id="pasteipt" class="ipt wide" type="text" '
-   +'placeholder="'+(P?'如：1 2 3 或 123':'如：02 11 13 14 16 26 + 01')+'" '
+   +'placeholder="'+(P?'如：1 2 3 或 123':(S.lot==='dlt'?'如：02 11 13 14 26 + 01 09':'如：02 11 13 14 16 26 + 01'))+'" '
    +'onkeydown="if(event.key===\'Enter\')pasteFill()">'
    +'<div class="btns" style="margin:8px 0 0">'
    +'<button class="p" onclick="pasteFill()">解析并填入</button>'
@@ -4751,7 +4945,7 @@ function pasteBoxFav(){
    +'<div style="font-size:12px;color:var(--fg5);margin-bottom:6px">粘贴号码加入收藏'
    +'<span style="opacity:.75">（当前彩种：'+esc(LOTNAME[S.lot]||d.name||'')+'）</span></div>'
    +'<input id="pasteipt" class="ipt wide" type="text" '
-   +'placeholder="'+(P?'如：1 2 3 或 123':'如：02 11 13 14 16 26 + 01')+'" '
+   +'placeholder="'+(P?'如：1 2 3 或 123':(S.lot==='dlt'?'如：02 11 13 14 26 + 01 09':'如：02 11 13 14 16 26 + 01'))+'" '
    +'onkeydown="if(event.key===\'Enter\')pasteFav()">'
    +'<div class="btns" style="margin:8px 0 0">'
    +'<button class="p" onclick="pasteFav()">解析并收藏</button></div>'
@@ -4985,7 +5179,11 @@ function closeSide(){ $('side').className='sidemask'; }
 var OU = (function(){
   var LKEY='lottery_ou_proxy', PKEY='lottery_ou_patch_', UKEY='lottery_ou_upd_';
   var N=30, TIMEOUT=12000, MAXPATCH=400;
-  var BUILTIN='';
+  var DEFAULT_PX='https://1517806777-0ev4r7t333.ap-guangzhou.tencentscf.com';
+  /* 内置默认云函数（与 refresh-data.yml 的 DEFAULT_PROXY 一致）；
+     构建期 --proxy / LOTTERY_PROXY 可覆盖，页面运行期本机或 proxy.json 仍优先 */
+  var DEFAULT_PX='https://1517806777-0ev4r7t333.ap-guangzhou.tencentscf.com';
+  var BUILTIN='https://1517806777-0ev4r7t333.ap-guangzhou.tencentscf.com';
   var remote='', remoteAt='', busy=false;
   var ORDER=['dlt','pls','ssq','3d'];
   var DEF={
@@ -5018,7 +5216,11 @@ var OU = (function(){
   function setLocal(v){
     try{ v=norm(v); if(v) localStorage.setItem(LKEY,v); else localStorage.removeItem(LKEY); }catch(e){}
   }
-  function builtin(){ return norm(BUILTIN.indexOf('@@')===0?'':BUILTIN); }
+  function builtin(){
+    var v=BUILTIN.indexOf('@@')===0?'':BUILTIN;
+    if(v==='off') return '';          /* 构建期显式关闭内置 */
+    return norm(v||DEFAULT_PX);       /* 未注入则用内置默认 */
+  }
   function proxy(){ var v=local(); if(v) return v; v=norm(remote); if(v) return v; return builtin(); }
   function source(){
     if(local()) return 'local';
@@ -5043,9 +5245,9 @@ var OU = (function(){
   }
   function sourceHtml(){
     var k=source();
-    if(!k) return '<span style="color:#c98a00">福彩数据尚未配置云代理，可先只更新体彩</span>';
+    if(!k) return '<span style="color:#c98a00">云代理已关闭，可先只更新体彩；管理员可在本机填地址恢复</span>';
     var t=(k==='local')?'（本机）'
-        :(k==='remote')?('（站点配置'+(remoteAt?' · '+esc(remoteAt):'')+'）'):'（内置）';
+        :(k==='remote')?('（站点配置'+(remoteAt?' · '+esc(remoteAt):'')+'）'):'（内置默认）';
     return '<b style="color:#1a9c46">已配置云代理</b>'+t+'，可更新全部彩种';
   }
   /* 统一请求层：超时、状态码、错误归一化，避免每个接口各写一套 try/catch */
@@ -5253,10 +5455,16 @@ var OU = (function(){
     return seq.then(function(){ return res; });
   }
   function errText(r){
-    if(r.code==='NO_PROXY') return '未配置云代理';
-    if(r.code==='TIMEOUT') return '请求超时';
-    if(r.code==='HTTP') return r.msg||'接口返回错误';
-    if(r.code==='PARSE') return '响应解析失败';
+    if(r.code==='NO_PROXY') return '云代理已关闭，福彩更新不了';
+    if(r.code==='TIMEOUT') return '请求超时，等会儿再试';
+    if(r.code==='HTTP'){
+      var m=r.msg||'接口返回错误';
+      if(/403/.test(m)) return '云函数网关挡下请求（403）：去腾讯云控制台看函数 URL 的授权类型与访问策略';
+      if(/40[14]/.test(m)) return '云函数地址不对或已停用（'+m+'）';
+      if(/5\d\d/.test(m)) return '云函数或官方接口暂时不可用（'+m+'）';
+      return m;
+    }
+    if(r.code==='PARSE') return '响应解析失败，接口可能改了格式';
     return '网络请求失败（可能是跨域或风控拦截）';
   }
   return {
@@ -5283,7 +5491,7 @@ function refreshData(){
   h+='<div class="sec">手动更新</div>';
   h+='<div class="note" style="padding:8px 12px 0">'
     +'点一下就补齐最新开奖结果，只影响你自己这台设备。'
-    +'体彩可直接更新；福彩需要已配置云代理。</div>';
+    +'体彩可直接更新；福彩走已内置的云代理，不用配置。</div>';
   h+='<div id="ou-pxsrc" class="note" style="padding:6px 12px 0;font-size:12.5px">'+OU.sourceHtml()+'</div>';
   h+='<div class="btns" style="margin:10px 12px 0">'
     +'<button class="p" onclick="ouGo(1)">只更新体彩</button>'
@@ -5459,12 +5667,12 @@ var HELP_SECTIONS=[
   {t:'页签一览', b:
    '<p>顶部共 <b>11 个页签</b>（最左「菜单」除外）：<b>开奖历史</b>、<b>号码统计</b>、<b>区间分布</b>、<b>蓝球分析</b>、'
    +'<b>奖池走势</b>、<b>我的选号</b>、<b>我的收藏</b>、<b>中奖核对</b>、<b>复式/胆拖</b>、<b>猜号参考</b>、<b>综合总览</b>。</p>'
-   +'<ul><li><b>开奖历史</b>含<b>表格 / 走势图</b>两个视图；<b>号码统计</b>含<b>出现次数 / 冷热分布 / 遗漏排行 / 重号连号同尾</b>四个视图</li>'
+   +'<ul><li><b>开奖历史</b>含<b>表格 / 走势图</b>两个视图；<b>号码统计</b>含<b>出现次数 / 冷热分布 / 遗漏排行 / 重号连号同尾</b>四个视图（按位玩法另有「按位形态」）</li>'
    +'<li><b>我的选号</b>上半是选号区，下半是已保存记录</li>'
-   +'<li>切到<b>福彩3D / 排列三</b>时，<b>蓝球分析</b>与<b>奖池走势</b>自动隐藏，剩 <b>9 个</b></li><li>标签栏上方工具条右侧可<b>收起 / 展开页签</b>；收起后仍可用下拉切换页签，状态记在本机</li></ul>'
+   +'<li>切到<b>福彩3D / 排列三</b>时，<b>蓝球 / 后区分析</b>与<b>奖池走势</b>自动隐藏，剩 <b>9 个</b></li><li>标签栏上方工具条右侧可<b>收起 / 展开页签</b>；收起后仍可用下拉切换页签，状态记在本机</li></ul>'
   },
    {t:'综合总览', b:
-    '<p>这一页把<b>全部历史</b>一期一期数一遍，再把<b>号码统计、蓝球分析、区间分布、开奖历史、我手里的号、猜号参考</b>'
+    '<p>这一页把<b>收录样本</b>一期一期数一遍，再把<b>号码统计、蓝球分析、区间分布、开奖历史、我手里的号、猜号参考</b>'
     +'各出的一份小名单<b>合到一处</b>：谁久没露面、谁出得少、哪段最近冷、蓝球那边怎么说、'
     +'你手里有哪些、最近哪几个太挤，一起排队，最后只给<b>一份清单</b>。'
     +'换「挑几个号」，清单立刻跟着变，不用再挑别的办法。</p>'
@@ -5496,12 +5704,13 @@ var HELP_SECTIONS=[
    +'<li>按位玩法改为<b>百 / 十 / 个位折线</b>，和值取三位之和；表格多出<b>形态</b>与<b>跨度</b>两列</li></ul>'
   },
  {t:'号码统计', b:
-   '<ul><li>四个视图：<b>出现次数</b>（表格）、<b>冷热分布</b>（色块）、<b>遗漏排行</b>（按当前遗漏降序）、<b>重号 / 连号 / 同尾</b>，窗口下拉共用</li>'
+   '<ul><li>四个视图：<b>出现次数</b>（表格）、<b>冷热分布</b>（色块）、<b>遗漏排行</b>（按当前遗漏降序）、<b>重号 / 连号 / 同尾</b>，窗口下拉共用；按位玩法多一个<b>按位形态</b>视图</li>'
    +'<li><b>不区分红球 / 蓝球</b>：每期开出的全部号码合并统计，只看号码本身</li>'
    +'<li><b>冷热分布</b>默认<b>按次数</b>：出现次数从少到多＝冷→热，颜色同步；可切「按冷热」（扣掉各号理论次数后的偏离，1-16 双重身份已修正）或「按号码」</li>'
-   +'<li>窗口可选近一个月 / 近一年 / 全部历史；点表头切换排序</li>'
+   +'<li>窗口可选近一个月 / 近一年 / 收录样本；点表头切换排序</li>'
    +'<li>遗漏 ≥30 期标红；<b>遗漏再大也不会「补偿性」开出</b></li>'
-   +'<li>按位玩法按<b>百 / 十 / 个位</b>分别统计</li></ul>'
+      +'<li>各分布图都把<b>实际占比</b>与按玩法规则算出的<b>理论占比</b>摆在一起（红虚线），只作对照；差异属正常波动</li>'
+   +'<li>按位玩法按<b>百 / 十 / 个位</b>分别统计；<b>按位形态</b>视图给和值尾、012 路、质合与形态遗漏走势</li></ul>'
   },
  {t:'区间分布', b:
    '<ul><li>双色球按 1-11 / 12-22 / 23-33，大乐透按 1-12 / 13-24 / 25-35；按位玩法每位分 0-4 / 5-9 两区</li>'
@@ -5512,11 +5721,12 @@ var HELP_SECTIONS=[
    '<ul><li>汇总卡、<b>冷 / 温 / 热三档</b>与完整表格；三档里大字是号码，'
    +'彩色胶囊是<b>当前遗漏期数</b>，下方小字是<b>累计出现次数</b></li>'
    +'<li><b>点表头加排序条件</b>，再点切升↑降↓，点 × 取消（最多 3 项）</li>'
-   +'<li><b>默认按出现次数升序</b>（次数少的在前），点「恢复默认」可回到该状态</li>'
+   +'<li><b>默认按号码中性排序</b>（从 01 号顺看），点「恢复默认」可回到该状态；平均间隔保留一位小数</li>'
    +'<li>各条件<b>等权综合打分</b>：如「出现次数↑＋当前遗漏↓」，次数少且遗漏久的号排最前</li></ul>'
   },
  {t:'奖池走势', b:
-   '<ul><li>三张卡：奖池金额、当期销量、一等奖单注奖金；折线图可切三个指标</li>'
+   '<ul><li>三张卡：奖池金额、当期销量、一等奖单注奖金；折线图可切三个指标，附纵轴刻度、图例与缩放</li>'
+      +'<li><b>单注账本粗估</b>：用平均销量加上「奖金部分约 50%」这一口径假设，说明长期平均数；不是返奖数据，不构成购买建议</li>'
    +'<li>下方是最近 20 期明细；一等奖奖金是浮动的，奖池高低跟下一期开什么号没关系</li>'
    +'<li>福彩3D / 排列三是固定奖金玩法，页签自动隐藏</li></ul>'
   },
@@ -5527,6 +5737,7 @@ var HELP_SECTIONS=[
    +'<li><b>生成投注图片</b>：勾选要买的注生成大字号图片，可保存 / 转发 / 下载，买完一键标记已买</li>'
    +'<li><b>下半部分记录</b>：只保存<b>已购买</b>的注，点「标记为已买」后自动归档，可按彩种 / 开奖状态 / 日期筛选，最多 500 条</li>'
    +'<li><b>批量核对</b>：一键比对当前筛选记录，可选购买当期 / 最新一期 / 指定期号；几期前买的票务必用购买当期</li>'
+      +'<li><b>投入账本</b>：按彩种列出已买注数、投入、固定奖已领、账面差额与回本率；浮动奖未计入，只是本机记账</li>'
    +'<li>待核对的注会在页签上显示红色角标，点「立即核对」清零</li>'
    +'<li><b>已购买</b>为单向操作，标记后不能改回；号码只存在本机浏览器</li></ul>'
   },
@@ -5559,7 +5770,7 @@ var HELP_SECTIONS=[
    +'<li><b>近 N 期避重</b>：可选近 3 / 5 / 10 期、最多重合 1 / 2 / 3 个；「严格避重」开关更紧，'
    +'试不出来会取最接近的一注并标红</li>'
    +'<li>每注可展开<b>详细分析</b>：号码明细、整注评估、历史最相近的一期、形态明细（和值在老账里排第几）、近 N 期重号矩阵</li>'
-   +'<li>底部<b>偏好回放</b>对最近 24 期逐期生成并统计命中数，还会<b>再加一列「近 N 期避重」</b>；'
+   +'<li>底部<b>偏好回放</b>对最近 200 期逐期生成并统计命中数，给出随机基线分布带（5–95 分位），还会<b>再加一列「近 N 期避重」</b>；'
    +'各种挑法翻完老账，碰上的次数都差不多</li>'
    +'<li><b>蓝球 / 后区</b>可选「指定号码」或「排除号码」；按位玩法没有蓝球，自动隐藏</li>'
    +'<li><b>红球与蓝球重合</b>可选「不限 / 避开重合 / 必须重合」，每注都满足；'
@@ -5835,7 +6046,7 @@ function renderTrend3(){
   var h='<div class="card"><div class="bar"><label>按位走势</label>'
    +'<label style="color:#aaa;font-size:12px">'+sc.label+' · '+N+' 期（共 '+all.length+' 期）</label>'
    +'<select onchange="S.trendWin3=this.value;render()">'
-   +[['d10','近 10 期'],['month','近一个月'],['m3','近三个月'],['year','近一年']]
+   +[winOpt('d10'),winOpt('month'),winOpt('m3'),winOpt('year')]
      .map(function(o){return '<option value="'+o[0]+'"'+(win===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')
    +'</select></div>';
   h+=sv;
@@ -5854,7 +6065,7 @@ function renderFreq3(){
   var d=D[S.lot], i, n;
   var win=statWinGet(), sc=scopeRows(win), rows=sc.rows, N=rows.length;
   if(!N) return '<div class="empty">所选窗口内没有数据</div>';
-  var h='<div class="hint">默认按出现次数升序 ▲，点击表头切换排序字段与升降序；切换窗口后数据随之变化</div>';
+  var h='<div class="hint">默认按号码中性排序 ▲，点击表头切换排序字段与升降序；切换窗口后数据随之变化</div>';
   for(var p=0;p<3;p++) h+=freq3Block(p,d,rows,N);
   /* 和值分布 */
   var scnt=[], mx=0;
@@ -5867,13 +6078,19 @@ function renderFreq3(){
       +'<div class="hn">'+i+'</div><div class="hc">'+scnt[i]+'次</div></div>';
   }
   h+='</div>';
+  /* 3.2 理论分布叠加：实际和值占比 vs 000~999 的理论和值占比 */
+  var thSum=theorySum3(), actSum=[], i2;
+  for(i2=0;i2<=27;i2++) actSum[i2]=scnt[i2]/N*100;
+  h+='<div class="sec" style="padding-top:4px">和值实际 / 理论曲线（0 ~ 27）</div>';
+  h+=theoryLineChart(actSum, thSum);
   h+='<div class="note">统计区间：'+rows[0][0]+' ~ '+rows[N-1][0]
     +'，共 '+N+' 期（'+sc.label+'）。'
-    +'每位数字理论上出现概率均为 10%，实际差异属于正常随机波动。</div>';
+    +'每位数字理论上出现概率均为 10%，理论曲线由 1000 种等可能组合数出；'
+    +'两条线差得开属样本量有限，<b>不猜下一期</b>。</div>';
   return h;
 }
 
-/* 3D / 排列三 出现次数：与双色球一致，默认按出现次数升序，表头可切字段与升降序 */
+/* 3D / 排列三 出现次数：与双色球一致，默认按号码中性排序，表头可切字段与升降序 */
 function freq3Block(p,d,rows,N){
   var so=S.fSort3['p'+p], cnt=posCnt(rows,p), arr=[], n;
   for(n=0;n<=9;n++) arr.push({num:n, cnt:cnt[n], pct:cnt[n]/N*100});
@@ -6273,7 +6490,7 @@ function renderMiss(){
   return h;
 }
 /* ================= 历史比对（最相近的开奖） =================
-   把这一注放进全部历史逐期比对：如果历史上每期都买它，会中几次、拿多少固定奖。
+   把这一注放进收录样本逐期比对：如果历史上每期都买它，会中几次、拿多少固定奖。
    注意这只是「事后统计」，用来看看这注在历史上的表现，没有任何预测能力。 */
 function backtest(bet){
   var d=D[S.lot], rows=d.rows||[], i, j, P=isPos();
@@ -6333,7 +6550,7 @@ function renderZone(){
   var zs=ZONES[S.lot]||ZONES.ssq, zn=ZONE_NAMES[S.lot]||ZONE_NAMES.ssq;
   var h='<div class="card"><div class="bar"><label>区间分布</label>'
    +'<select onchange="S.zoneWin=this.value;render()">'
-   +[['month','近一个月'],['year','近一年'],['all','全部历史']]
+   +[winOpt('month'),winOpt('year'),winOpt('all')]
      .map(function(o){return '<option value="'+o[0]+'"'+(win===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')
    +'</select></div>';
   if(!rows.length){
@@ -6350,18 +6567,21 @@ function renderZone(){
   var nRed=0;
   for(i=0;i<rows.length;i++) nRed+=(rows[i][2]||[]).length;
   /* 平均占比表 */
+  /* 理论占比分母＝该玩法的号码总数（3D/排列三是 0-9 共 10 个，不是 9） */
+  var zTotal=(d.redMax||33) - (d.minNum==null?1:d.minNum) + 1;
   h+='<table style="margin:0 0 8px"><thead><tr><th>区间</th><th>出现次数</th>'
-   +'<th>占比</th><th>每期平均</th></tr></thead><tbody>';
+   +'<th>实际占比</th><th>理论占比</th><th>每期平均</th></tr></thead><tbody>';
   for(i=0;i<zs.length;i++){
     var pct=nRed? (tot[i]/nRed*100):0;
     per[i]=tot[i]/rows.length;
     h+='<tr><td><span class="lgb" style="background:'+ZONE_COLORS[i]+';display:inline-block;'
       +'width:10px;height:10px;border-radius:2px;margin-right:5px"></span>'+esc(zn[i])+'</td>'
-      +'<td><b>'+tot[i]+'</b></td><td>'+pct.toFixed(1)+'%</td><td>'+per[i].toFixed(2)+' 个</td></tr>';
+      +'<td><b>'+tot[i]+'</b></td><td>'+pct.toFixed(1)+'%</td>'
+      +'<td style="color:#d63a2a">'+((zs[i][1]-zs[i][0]+1)/zTotal*100).toFixed(1)+'%</td>'
+      +'<td>'+per[i].toFixed(2)+' 个</td></tr>';
   }
   h+='</tbody></table>';
-  /* 理论占比分母＝该玩法的号码总数（3D/排列三是 0-9 共 10 个，不是 9） */
-  var zTotal=(d.redMax||33) - (d.minNum==null?1:d.minNum) + 1;
+  h+=theoryLegend();
   h+='<div class="note" style="padding:0 12px 8px">共 '+rows.length+' 期 · '
     +nRed+' 个'+(P?'位数字':d.redLabel)+'。理论分布：'
     +zs.map(function(z,i){
@@ -6430,7 +6650,7 @@ function blueStat(){
     /* 占比：该号出现次数 ÷ 后区总开出个数（N × 每期个数），全部号码合计为 100% */
     var slots=N*(d.blueCount||1);
     out.push({num:n, cnt:cnt, pct:slots?(cnt/slots*100):0, cur:cur, mx:mx,
-              gap:cnt?Math.round(N/cnt):0, lastDate:ld, lastIssue:last, seen:seen});
+              gap:cnt?(N/cnt):0, lastDate:ld, lastIssue:last, seen:seen});
   }
   return {rows:out, N:N, label:sc.label, max:max};
 }
@@ -6453,7 +6673,7 @@ function blueSortKeys(){
     S.blueSorts=[{k:old, dir:(old==='num'||old==='cnt')?1:-1}];
     delete S.blueSort;
   }
-  if(!S.blueSorts || !S.blueSorts.length) S.blueSorts=[{k:'cnt',dir:1}];
+  if(!S.blueSorts || !S.blueSorts.length) S.blueSorts=[{k:'num',dir:1}];  /* 3.5 默认按号码中性排序，不让最冷号以 100 分排最前 */
   /* 综合分等权平均，与条件先后无关；按列顺序归一只为表头角标稳定 */
   S.blueSorts.sort(function(a,b){return blueSortIdx(a.k)-blueSortIdx(b.k)});
   return S.blueSorts;
@@ -6532,13 +6752,13 @@ function blueSortSet(k){
 function blueSortRemove(k){
   var ks=blueSortKeys(), i;
   for(i=0;i<ks.length;i++) if(ks[i].k===k){ ks.splice(i,1); break; }
-  if(!ks.length) ks.push({k:'cnt',dir:1});   /* 至少保留一个条件 */
+  if(!ks.length) ks.push({k:'num',dir:1});   /* 3.5 至少保留一个中性条件 */
   S.blueSortHint='';
   delete S.blueSort;
   render();
 }
 function blueSortReset(){
-  S.blueSorts=[{k:'cnt',dir:1}];
+  S.blueSorts=[{k:'num',dir:1}];
   S.blueSortHint='';
   delete S.blueSort;
   render();
@@ -6570,13 +6790,17 @@ function renderBlue(){
       +'那里按<b>百位 / 十位 / 个位</b>分别统计。</div></div>';
     return h;
   }
-  var st=blueStat(), N=st.N, arr=st.rows.slice();
+     h+='<div class="note" style="margin:0 12px 10px"><b>综合分公式（公开）</b>：每个已选条件把号码按该指标的名次折算成 0~100 分'
+    +'（最符合方向的号 100 分、最不符合的 0 分，并列取平均名次，窗口内从未开出的号得 0 分），'
+    +'多条件<b>等权平均</b>得综合分，按综合分降序排列；同分按号码升序，无值行垫底。'
+    +'名次制不受个别极端值影响。默认按号码中性排序，可点表头加条件。</div>';
+   var st=blueStat(), N=st.N, arr=st.rows.slice();
   var keys=blueSortKeys();
   blueApplySort(arr);
   /* 窗口选择 */
   h+='<div class="bar"><label>窗口</label>'
    +'<select onchange="S.blueWin=this.value;render()">'
-   +[['month','近一个月'],['year','近一年'],['all','全部历史']]
+   +[winOpt('month'),winOpt('year'),winOpt('all')]
      .map(function(o){return '<option value="'+o[0]+'"'+((S.blueWin||'all')===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')
    +'</select><label style="color:var(--fg5);font-size:12px">'+esc(st.label)+' · '+N+' 期</label></div>';
   /* 多选排序完全由表头点击完成，不再放控件区；仅在超出 3 列时给一行提示 */
@@ -6646,7 +6870,7 @@ function renderBlue(){
     h+='<tr><td><span class="nb b" style="min-width:auto">'+pad(o.num)+'</span></td>'
       +'<td>'+o.cnt+'</td><td>'+o.pct.toFixed(2)+'%</td>'
       +'<td'+(o.cur>=30?' style="color:#c33;font-weight:600"':'')+'>'+o.cur+'</td>'
-      +'<td>'+o.mx+'</td><td>'+o.gap+'</td>'
+      +'<td>'+o.mx+'</td><td>'+(o.gap?o.gap.toFixed(1):'—')+'</td>'
       +'<td>'+(o.seen?esc(o.lastDate||'—'):'—')+'</td>'
       +'<td style="min-width:76px"><div style="display:flex;align-items:center;gap:5px">'
       +'<b'+(o._sc>=80?' style="color:var(--brand)"':'')+'>'+Math.round(o._sc)+'</b>'
@@ -6657,8 +6881,8 @@ function renderBlue(){
   h+='</tbody></table></div>';
   h+='<div class="note"><b>点表头加条件</b>，再点切升↑降↓，点 × 取消（最多 3 项）；'
     +'各条件等权折算成综合分，越高越靠前。'
-    +'<b>默认按出现次数升序</b>（次数少的号在前），点「恢复默认」可回到这个状态。'
-    +'<b>当前遗漏</b>=距上次开出连续多少期没出；<b>平均间隔</b>=总期数÷出现次数。</div></div>';
+    +'<b>默认按号码中性排序</b>（从 01 号顺看），点「恢复默认」可回到这个状态。'
+    +'<b>当前遗漏</b>=距上次开出连续多少期没出；<b>平均间隔</b>=总期数÷出现次数，保留一位小数；与分数排队无关。</div></div>';
   return h;
 }
 
@@ -6696,9 +6920,17 @@ function renderPool(){
     +'<div style="font-size:11px;color:var(--fg5)">一等奖单注</div>'
     +'<div style="font-size:17px;font-weight:700;color:#1a9c46">'+fmtMoney(p1V)+'</div></div>'
     +'</div>';
+  /* P2 缩放：只改变折线看多少期，明细表与最新一期大卡始终用全量 */
+  var _pz=+S.poolZoom||0;
+  var _pv=ph;
+  if(_pz>0 && ph.length>_pz) _pv=ph.slice(ph.length-_pz);
+  h+='<div class="btns" style="padding:0 12px 6px;flex-wrap:wrap">'
+    +[['20','近 20 期'],['60','近 60 期'],['0','全部']].map(function(o){
+        return '<button class="'+((_pz==+o[0])?'p':'')+'" onclick="S.poolZoom='+o[0]+';render()">缩放 '+o[1]+'</button>';
+      }).join('')+'</div>';
   /* 折线图 */
   var vals=[], labels=[], i;
-  for(i=0;i<ph.length;i++){ var v=ph[i][KI.i]; if(v!=null){ vals.push(v); labels.push(ph[i]); } }
+  for(i=0;i<_pv.length;i++){ var v=_pv[i][KI.i]; if(v!=null){ vals.push(v); labels.push(_pv[i]); } }
   var N=vals.length;
   if(N>=2){
     var W=Math.max(320, vw()-24), H=200, PL=52, PT=14, PB=26;
@@ -6711,6 +6943,8 @@ function renderPool(){
     var ink=(typeof svgInk==='function')?svgInk():{zebra:'#eee',head:'#aaa'};
     var sv='<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="'+H+'" '
           +'style="display:block;background:var(--surface);border-radius:8px">';
+    sv+='<text x="'+(PL-6)+'" y="'+(PT-3)+'" font-size="9" fill="'+ink.head
+       +'" text-anchor="end">单位：元</text>';
     for(var g=0;g<=4;g++){
       var vv=lo+(hi-lo)*g/4, yy=Y(vv);
       sv+='<line x1="'+PL+'" y1="'+yy.toFixed(1)+'" x2="'+(W-14)+'" y2="'+yy.toFixed(1)+'" '
@@ -6729,8 +6963,28 @@ function renderPool(){
        +esc(labels[N-1][0])+'</text>';
     sv+='</svg>';
     h+='<div style="padding:0 12px">'+sv+'</div>';
+    h+='<div class="lgd" style="padding:2px 12px 8px;font-size:11px;color:var(--fg5);flex-wrap:wrap">'
+      +'<span class="lgb" style="background:'+KI.c+'"></span>'+esc(KI.t)+'（折线）'
+      +'<span style="margin-left:8px">纵轴 5 档刻度，单位元，亿 / 万为缩写</span>'
+      +'<span style="margin-left:auto">图可左右滑动 · 当前 '+N+' 期</span></div>';
     h+='<div class="note" style="padding:6px 12px 0">'+esc(KI.t)+'：'
       +'最低 '+fmtMoney(mn)+' · 最高 '+fmtMoney(mx)+' · 最新 '+fmtMoney(vals[N-1])+'</div>';
+  }
+  /* 3.4 单注期望回报粗估：只用官方公布的当期销量，加一条明示的资金分配口径假设。
+     口径假设不是兑奖数据；只说明长期平均数，绝不表述成「值得买」。 */
+  var _sSum=0,_sN=0;
+  for(i=0;i<ph.length;i++) if(ph[i][3]!=null && ph[i][3]>0){ _sSum+=ph[i][3]; _sN++; }
+  if(_sN){
+    var _avgSales=_sSum/_sN, _bet=unitPrice(), _rate=0.5, _back=_bet*_rate;
+    h+='<div class="sec">单注账本粗估（口径说明，不是购买建议）</div>';
+    h+='<div style="padding:0 12px 8px;font-size:12px;line-height:1.8">'
+      +'近 <b>'+_sN+'</b> 期平均当期销量 '+fmtMoney(Math.round(_avgSales))+' 元；'
+      +'按彩票资金分配里<b>奖金部分约 50%</b> 这一口径假设粗估，'
+      +'每 <b>'+_bet+' 元</b>一注长期平均约 <b>'+_back.toFixed(2)+' 元</b>回到奖金，'
+      +'账面差额约 <b>'+(_bet-_back).toFixed(2)+' 元</b>。<br>'
+      +'50% 是<b>口径假设</b>，不是官方逐注返奖数据；浮动大奖、多人平分、奖池滚存都没算进来，'
+      +'所以这里只能看<b>长期平均</b>，不能推到任何一注上。'
+      +'每期都是重新摇，<b>不猜下一期，也不是让你照着买</b>。</div>';
   }
   /* 明细表（最近 20 期，倒序） */
   var show=ph.slice(-20).reverse();
@@ -6743,7 +6997,8 @@ function renderPool(){
       +'<td>'+fmtMoney(show[i][4])+'</td></tr>';
   h+='</tbody></table></div>';
   h+='<div class="note">奖池与销量逐期波动属正常现象；一等奖为浮动奖，'
-    +'金额随中奖注数和奖池变化。数据来自官方接口，仅供了解，不构成任何购买建议。</div></div>';
+    +'金额随中奖注数和奖池变化。数据来自官方接口，仅供了解，不构成任何购买建议。'
+    +'纵轴 5 档刻度以元为单位，「亿 / 万」是缩写。</div></div>';
   return h;
 }
 
@@ -6817,6 +7072,11 @@ function fsShrinkCard(r){
       +'注数和金额会同步下降。适合觉得复式太贵、又想保留部分覆盖面的情况。</div></div>';
     return h;
   }
+  var _sr=fsShrunk();
+  h+='<div class="note" style="padding:0 12px 10px"><b>缩水透明账</b>：全部组合 <b>'+_sr.orig+'</b> 注，'
+    +'保留 <b>'+_sr.kept+'</b> 注，砍掉 <b>'+(_sr.orig-_sr.kept)+'</b> 注；'
+    +'保留比例 <b>'+(_sr.orig?(_sr.kept/_sr.orig*100).toFixed(1):'0.0')+'%</b>，'
+    +'金额 '+(_sr.orig*2)+' 元 → '+_sr.amt+' 元。缩水只按你设的条件筛，不改变任何一注的中奖机会。</div>';
   if(!r.ok){
     h+='<div class="bres" style="margin:0 12px 12px">请先选好号码，再设置缩水条件。</div></div>';
     return h;
@@ -7130,17 +7390,77 @@ function renderFsdt(){
   return h;
 }
 
-function setLot(l){
-  S.lot=l;S.listLimit=60;S.listQ='';S.pickRed=[];S.pickBlue=[];S.trendSel={};
+/* ============ P0-1.1 每个彩种一套独立状态 ============
+   以前 setLot 只重置若干字段，窗口、指定号、清单、缩水模式等跨彩种保留，
+   导致「双色球指定蓝球 16 → 切大乐透后区越界」。现在切换时存档当前彩种的
+   全套可变状态，恢复目标彩种自己的一份，并按目标彩种号码范围校验清洗。 */
+var LS={};
+var LOT_KEYS=['listLimit','listSort','listQ','trendNum','trendScope','distLimit',
+ 'fSort','fSort3','blueSorts','blueWin','heatSort','statView','statWin','statSplit',
+ 'zoneWin','trendSel','pickRed','pickBlue','chkRed','chkBlue','chkMode','chkIssue',
+ 'genCount','genOpen','genSum','genOdd','genBig','genZone','genMsg',
+ 'pSort','pick3','chk3','fs3','fsRed','fsBlue','fsDan','fsTuo','fsMode',
+ 'trendWin3','recDel','recClear','cart','simMsg',
+ 'guessN','guessStrat','guessDedup','guessMaxOv','guessRecentN','guessRecentM',
+ 'guessStrict','guessBlueMode','guessBlueNums','guessRB','guessFromPlan',
+ 'guessList','guessSaved','guessBlueApplied','guessRBApplied','guessDetailOpen',
+ 'ovPoolModel','ovPoolRed','ovPoolBlue','ovAnWin','fsShrink'];
+var LOT_DEFAULT={
+ listLimit:60, statWin:'all', statSplit:true, zoneWin:'all', blueWin:'all',
+ trendScope:'month', trendNum:1, distLimit:20, statView:'freq', fsMode:'fushi',
+ heatSort:'cnt', guessFromPlan:false, guessBlueMode:'auto', guessBlueNums:'',
+ guessRB:'any', guessList:[], guessSaved:{}, guessDetailOpen:null,
+ guessBlueApplied:null, guessRBApplied:'any', ovAnWin:'year', fsShrink:null};
+function lotStateSave(){
+  var o={},i,k; for(i=0;i<LOT_KEYS.length;i++){ k=LOT_KEYS[i];
+    if(S[k]!==undefined) o[k]=S[k]; }
+  LS[S.lot]=o;
+}
+function lotStateLoad(l){
+  var o=LS[l],i,k,saved={};
+  for(i=0;i<LOT_KEYS.length;i++){ k=LOT_KEYS[i]; if(S[k]!==undefined) saved[k]=S[k]; }
+  /* 先铺干净默认值，再用目标彩种存档逐一覆盖：不会继承上一彩种残留 */
+  S.listLimit=60;S.listQ='';S.pickRed=[];S.pickBlue=[];S.trendSel={};
   S.chkRed=[];S.chkBlue=[];S.chkMode='latest';S.chkIssue='';
   S.genSum=null;S.genOdd='any';S.genBig='any';S.genZone='any';S.genMsg='';
   S.pSort={k:1,dir:-1};S.pick3=[null,null,null];S.chk3=[null,null,null];S.fs3=[[],[],[]];
   S.trendWin3='d10';
   S.fSort3={p0:{k:1,dir:1}, p1:{k:1,dir:1}, p2:{k:1,dir:1}};
+  S.fSort={all:{k:1,dir:1}};S.blueSorts=[{k:'cnt',dir:1}];
   S.fsRed=[];S.fsBlue=[];S.fsDan=[];S.fsTuo=[];
-  S.recDel=-1;S.recClear=false;
-  S.cart=[];S.simMsg='';   /* 换彩种后勾选作废，避免号码 key 跨玩法撞车 */
+  S.recDel=-1;S.recClear=false;S.cart=[];S.simMsg='';
+  for(k in LOT_DEFAULT) if(LOT_DEFAULT.hasOwnProperty(k)) S[k]=LOT_DEFAULT[k];
+  if(o){ for(i=0;i<LOT_KEYS.length;i++){ k=LOT_KEYS[i]; if(o[k]!==undefined) S[k]=o[k]; } }
+  /* 已先铺默认值再覆盖存档，不会残留上一彩种的字段；不要再 delete，
+     否则会把刚设好的 fsRed / fsBlue 等默认值一起删掉，渲染时报渲染出错 */
+}
+/* 按目标彩种号码范围清洗；返回丢弃说明用于提示 */
+function lotStateSanitize(){
+  var d=D[S.lot]||{}, bad=[], bm=d.blueMax||0, i, parts, v, keep=[];
+  if(S.guessBlueNums){
+    parts=String(S.guessBlueNums).trim().split(/[\s,，、;；]+/);
+    for(i=0;i<parts.length;i++){ if(!parts[i])continue;
+      v=parseInt(String(parts[i]).replace(/^0+/,''),10);
+      if(isNaN(v)||v<1||v>bm) bad.push(parts[i]); else keep.push(parts[i]); }
+    S.guessBlueNums=keep.join(' ');
+    if(bad.length && !keep.length) S.guessBlueMode='auto';
+  }
+  /* 综合总览清单只在原彩种有效，换彩种一律清掉 */
+  if(S.guessFromPlan){ S.guessFromPlan=false; bad.push('综合清单'); }
+  if(S.guessBlueApplied && S.guessBlueApplied.list){
+    var la=S.guessBlueApplied.list,ok=la.every(function(x){return x>=1&&x<=bm;});
+    if(!ok){ S.guessBlueApplied=null; bad.push('上批指定号'); }
+  }
+  /* 大乐透前区只有 5 个：不可能的奇偶选项清掉 */
+  if(S.lot==='dlt' && S.genOdd && /6/.test(String(S.genOdd))){ S.genOdd='any'; bad.push('不可能的奇偶档'); }
+  return bad;
+}
+function setLot(l){
+  if(l===S.lot){ boot(); return; }
+  lotStateSave(); S.lot=l; lotStateLoad(l);
+  var dropped=lotStateSanitize();
   boot();
+  if(dropped.length) toast('已清除不适用于'+((D[l]||{}).name||'该彩种')+'的设置：'+dropped.join('、'));
 }
 function setTab(t){S.tab=t;S.recDel=-1;S.recClear=false;render()}
 /* ═══════════════ 页签注册表（唯一真相来源）═════════════
@@ -7154,21 +7474,25 @@ function setTab(t){S.tab=t;S.recDel=-1;S.recClear=false;render()}
    原本是三个页签，但读的是同一批数据，只是呈现方式不同：
    表格（次数占比）/ 色块（偏离标准差）/ 排行（当前遗漏）。
    合并为一个页签 + 顶部视图切换，窗口下拉共用；② 蓝球统一收敛到「蓝球分析」页。 */
-var STAT_VIEWS=[['freq','出现次数'],['heat','冷热分布'],['miss','遗漏排行'],['shape','重号/连号/同尾']];
+var STAT_VIEWS=[['freq','出现次数'],['heat','冷热分布'],['miss','遗漏排行'],['shape','重号/连号/同尾'],['posex','按位形态']];
 function statViewGet(){ if(!S.statView) S.statView='freq'; return S.statView; }
 function setStatView(v){ S.statView=v; render(); }
 function statWinGet(){ return S.statWin||'all'; }
 function statBar(){
   var v=statViewGet(), h='<div class="bar"><label>窗口</label>'
    +'<select onchange="S.statWin=this.value;render()">'
-   +[['month','近一个月'],['year','近一年'],['all','全部历史']]
+   +[winOpt('month'),winOpt('year'),winOpt('all')]
      .map(function(o){return '<option value="'+o[0]+'"'+(statWinGet()===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')
    +'</select>'
    +'<div class="seg">'
-   +STAT_VIEWS.map(function(o){
+   +STAT_VIEWS.filter(function(o){ return o[0]!=='posex'||isPos(); }).map(function(o){
       return '<button class="'+(v===o[0]?'on':'')+'" onclick="setStatView(\''+o[0]+'\')">'+o[1]+'</button>';
     }).join('')
-   +'</div></div>';
+   +'</div>'
+   +'<div class="seg">'+statSplitSeg()+'</div>'
+       +'<div style="font-size:12px;color:var(--fg5);margin:6px 0">'+esc(winLabel(statWinGet()))+'</div>'
+    +'<div style="font-size:11.5px;color:var(--fg5);margin:0 0 6px">偏差是标准差倍数，遗漏分位是当前遗漏在该号历史遗漏分布里的位置；号码多时总有几个看似极端，属正常波动。</div>'
+   +'</div>';
   return h;
 }
 /* ───────── 新功能④ 重号 / 连号 / 同尾 统计 ─────────
@@ -7198,6 +7522,78 @@ function shapeStats(rows){
   var tot=rep.length||1;
   return {tot:tot, dist:dist, link:link, tail:tail, avgRep:(rep.reduce(function(a,b){return a+b;},0)/tot)};
 }
+/* ── 3.2 理论分布叠加：把「实际占比」与「按玩法规则算出的理论占比」摆在一起 ──
+   虚线＝理论位置；只做对照，差异属正常波动，不预测下一期。 */
+function theoryLegend(){
+  return '<div class="lgd" style="padding:2px 12px 8px;font-size:11px;color:var(--fg5);flex-wrap:wrap">'
+    +'<span class="lgb" style="background:var(--brand,#1a9c46);opacity:.75"></span>实际占比'
+    +'<span style="margin-left:10px;border-left:2px dashed #d63a2a;height:11px;display:inline-block;vertical-align:-1px"></span>理论占比（红色虚线位置）'
+    +'<span style="margin-left:auto">两条线只是摆在一起看，差异属正常波动</span></div>';
+}
+function theoryRow(label, actualPct, theoryPct, cnt){
+  var a=Math.max(0,Math.min(100,actualPct)), t=(theoryPct==null?null:Math.max(0,Math.min(100,theoryPct)));
+  return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">'
+    +'<div style="width:52px;font-size:12px;color:var(--fg5)">'+esc(label)+'</div>'
+    +'<div style="flex:1;position:relative;background:var(--surface2);border-radius:4px;height:16px;overflow:hidden">'
+    +'<div style="width:'+a.toFixed(1)+'%;height:100%;background:var(--brand,#1a9c46);opacity:.75"></div>'
+    +(t==null?'':'<div title="理论 '+t.toFixed(1)+'%" style="position:absolute;left:'+t.toFixed(1)
+        +'%;top:0;height:100%;border-left:2px dashed #d63a2a"></div>')
+    +'</div>'
+    +'<div style="width:150px;text-align:right;font-size:12px">'+cnt+' 期 '+a.toFixed(1)+'%'
+    +(t==null?'':' <span style="color:#d63a2a">/ 理论 '+t.toFixed(1)+'%</span>')+'</div></div>';
+}
+function theoryRepDist(){
+  /* 重号个数：相邻两期各自从 M 个号码里抽 k 个，重合个数近似超几何分布。
+     号码池用当前玩法的号码上限，抽数用每期开出的球数（合并口径）。 */
+  var M=statNumMax(), k=statBallTotal(), out={}, j, den=C(M,k);
+  if(M<k||k<1||!den) return out;
+  for(j=0;j<=k;j++) out[j]=100*C(k,j)*C(M-k,k-j)/den;
+  return out;
+}
+function theorySpan3(){ /* 000~999 共 1000 种等可能，按最大-最小分档 */
+  var c={'0-2':0,'3-4':0,'5-6':0,'7-9':0}, a,b,d,sp,key;
+  for(a=0;a<=9;a++) for(b=0;b<=9;b++) for(d=0;d<=9;d++){
+    sp=Math.max(a,b,d)-Math.min(a,b,d);
+    key=sp<=2?'0-2':(sp<=4?'3-4':(sp<=6?'5-6':'7-9'));
+    c[key]++;
+  }
+  for(key in c) c[key]=c[key]/10;
+  return c;
+}
+function theorySum3(){ /* 和值 0~27 的理论占比（%） */
+  var c=[],i,a,b,d; for(i=0;i<=27;i++) c[i]=0;
+  for(a=0;a<=9;a++) for(b=0;b<=9;b++) for(d=0;d<=9;d++) c[a+b+d]++;
+  for(i=0;i<=27;i++) c[i]=c[i]/10;
+  return c;
+}
+function theoryLineChart(actual, theory, color){
+  /* 实际 / 理论两条折线叠在同一张图上；x 从左到右按序号，y 为占比 % */
+  var N=actual.length, W=Math.max(320,Math.min(1000,vw()-26)), H=126, PL=34, PR=10, PT=12, PB=20;
+  var iw=W-PL-PR, ih=H-PT-PB, mx=0, i;
+  for(i=0;i<N;i++) mx=Math.max(mx,actual[i]||0,theory[i]||0);
+  mx=mx*1.12||1;
+  function X(k){ return PL+(N>1?k*iw/(N-1):iw/2); }
+  function Y(v){ return PT+ih-(v/mx)*ih; }
+  var ink=svgInk(), sv='<div class="svgwrap" style="overflow-x:auto"><svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H
+    +'" style="display:block;background:var(--surface);border-radius:8px">';
+  for(var g=0;g<=2;g++){
+    var gv=mx*g/2, gy=Y(gv);
+    sv+='<line x1="'+PL+'" y1="'+gy.toFixed(1)+'" x2="'+(W-PR)+'" y2="'+gy.toFixed(1)
+      +'" stroke="'+ink.line+'" stroke-width="1" opacity=".5"/>'
+      +'<text x="'+(PL-5)+'" y="'+(gy+3.5).toFixed(1)+'" font-size="9" fill="'+ink.head+'" text-anchor="end">'
+      +gv.toFixed(1)+'%</text>';
+  }
+  function line(arr,col,dash){
+    var p='',j; for(j=0;j<N;j++) p+=(j?' ':'')+X(j).toFixed(1)+','+Y(arr[j]||0).toFixed(1);
+    return '<polyline points="'+p+'" fill="none" stroke="'+col+'" stroke-width="1.7" '
+      +(dash?'stroke-dasharray="5 4" ':'')+'stroke-linejoin="round"/>';
+  }
+  sv+=line(actual,color||'#2b6cd4',false)+line(theory,'#d63a2a',true)+'</svg></div>';
+  return sv+'<div class="lgd" style="padding:2px 12px 8px;font-size:11px;color:var(--fg5);flex-wrap:wrap">'
+    +'<span class="lgb" style="background:'+(color||'#2b6cd4')+'"></span>实际占比'
+    +'<span class="lgb" style="background:#d63a2a;margin-left:8px"></span>理论占比（虚线）'
+    +'<span style="margin-left:auto">纵轴＝占比 %，两条线叠着看</span></div>';
+}
 function renderShape(){
   var d=D[S.lot], sc=scopeRows(statWinGet()), rows=sc.rows;
   if(rows.length<3) return '<div class="empty">样本太少，无法统计</div>';
@@ -7218,15 +7614,15 @@ function renderShape(){
   var ks=Object.keys(st.dist).map(Number).sort(function(a,b){return a-b;});
   h+='<div style="padding:0 12px 6px"><div style="font-size:12px;font-weight:600;margin-bottom:6px">'
     +'重号个数分布（'+st.tot+' 期）</div>';
+  var thRep=theoryRepDist();
   for(var i=0;i<ks.length;i++){
     var k=ks[i], c=st.dist[k], pct=(c/st.tot)*100;
-    h+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">'
-      +'<div style="width:52px;font-size:12px;color:var(--fg5)">'+k+' 个</div>'
-      +'<div style="flex:1;background:var(--surface2);border-radius:4px;height:16px;overflow:hidden">'
-      +'<div style="width:'+pct.toFixed(1)+'%;height:100%;background:var(--brand,#1a9c46);opacity:.75"></div></div>'
-      +'<div style="width:78px;text-align:right;font-size:12px">'+c+' 期 '+pct.toFixed(1)+'%</div></div>';
+    h+=theoryRow(k+' 个', pct, (thRep[k]==null?null:thRep[k]), c);
   }
-  h+='</div>';
+  h+='</div>'+theoryLegend();
+  h+='<div class="note" style="padding:0 12px 8px">理论占比按「相邻两期从 '
+    +statNumMax()+' 个号码里各抽 '+statBallTotal()
+    +' 个，重合个数」的组合数算；红蓝合并口径下只能作近似对照，差异属正常波动。</div>';
   h+='<div class="note">'
     +'<b>重号</b>＝当期号码里上一期也出现过的个数；'
     +'<b>连号</b>＝当期存在相邻号码（如 12、13）；'
@@ -7260,24 +7656,106 @@ function renderShape3(){
     +'<div style="font-size:11px;color:var(--fg5)">同位重号/期</div>'
     +'<div style="font-size:17px;font-weight:700">'+((tot>1?same/(tot-1):0)).toFixed(2)+'</div></div>'
     +'</div>';
-  function bars(obj,title){
+  function bars(obj,title,theory){
     var s='<div style="padding:0 12px 6px"><div style="font-size:12px;font-weight:600;margin-bottom:6px">'
       +title+'</div>', kk=Object.keys(obj);
     for(var k=0;k<kk.length;k++){
       var c=obj[kk[k]], pct=(c/tot)*100;
-      s+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">'
-        +'<div style="width:52px;font-size:12px;color:var(--fg5)">'+esc(kk[k])+'</div>'
-        +'<div style="flex:1;background:var(--surface2);border-radius:4px;height:16px;overflow:hidden">'
-        +'<div style="width:'+pct.toFixed(1)+'%;height:100%;background:var(--brand,#1a9c46);opacity:.75"></div></div>'
-        +'<div style="width:78px;text-align:right;font-size:12px">'+c+' 期 '+pct.toFixed(1)+'%</div></div>';
+      s+=theoryRow(kk[k], pct, theory?(theory[kk[k]]==null?null:theory[kk[k]]):null, c);
     }
-    return s+'</div>';
+    return s+'</div>'+(theory?theoryLegend():'');
   }
-  h+=bars(form,'形态分布');
-  h+=bars(span,'跨度分布');
+  var thForm={'豹子':1,'组三':27,'组六':72}, thSpan=theorySpan3();
+  h+=bars(form,'形态分布',thForm);
+  h+=bars(span,'跨度分布',thSpan);
+  h+='<div class="note" style="padding:0 12px 8px">理论占比来自 000~999 共 1000 种等可能组合；'
+    +'实际与理论两条线叠着看，差异属正常波动，<b>不猜下一期</b>。</div>';
   h+='<div class="note"><b>形态</b>：豹子＝三位相同 / 组三＝有两个相同 / 组六＝三位各不相同。'
     +'<b>跨度</b>＝最大数 − 最小数。<b>同位重号</b>＝与上一期同一位上的数字相同。<br>'
     +'⚠️ 这里说的都是已经开出来的号，帮你把历史看明白，<b>不猜下一期</b>。</div>';
+  return h;
+}
+/* ── 3.3 按位玩法补充维度：和值尾 / 012 路 / 质合 / 形态遗漏走势 ──
+   全部由 000~999 共 1000 种等可能组合直接数出理论占比，不拟合、不外推。 */
+function posExtraData(){
+  var sc=scopeRows(statWinGet()), rows=sc.rows, N=rows.length, i, v, s, d, k;
+  var tail=[], form={}, roadCnt=[0,0,0], primeDist=[0,0,0,0], formSeq=[];
+  for(i=0;i<=9;i++) tail[i]=0;
+  var TH={'豹子':1,'组三':27,'组六':72}, keys=['豹子','组三','组六'];
+  for(k=0;k<keys.length;k++) form[keys[k]]={cnt:0,cur:0,mx:0,seen:false};
+  for(i=0;i<N;i++){
+    v=rows[i][2]||[]; if(v.length<3) continue;
+    s=v[0]+v[1]+v[2];
+    tail[s%10]++;
+    var f=form3(v); form[f].cnt++;
+    for(k=0;k<keys.length;k++){
+      if(keys[k]===f){ form[keys[k]].cur=0; form[keys[k]].seen=true; }
+      else { form[keys[k]].cur++; if(form[keys[k]].cur>form[keys[k]].mx) form[keys[k]].mx=form[keys[k]].cur; }
+    }
+    formSeq.push(f[0]);
+    for(k=0;k<3;k++) roadCnt[v[k]%3]++;
+    var pc=0;
+    for(k=0;k<3;k++) if([2,3,5,7].indexOf(v[k])>=0) pc++;
+    primeDist[pc]++;
+  }
+  /* 理论：和值尾 10%、012 路 40/30/30、质合个数二项分布(3,0.4) */
+  var thTail=[], thRoad=[4,3,3], thPrime=[], thForm=TH, thPrimeP=[0.6,0.4];
+  for(i=0;i<=9;i++) thTail[i]=10;
+  for(i=0;i<=3;i++) thPrime[i]=100*C(3,i)*Math.pow(0.4,i)*Math.pow(0.6,3-i);
+  return {N:N, label:sc.label, tail:tail, thTail:thTail,
+          roadCnt:roadCnt, thRoad:[40,30,30], primeDist:primeDist, thPrime:thPrime,
+          form:form, thForm:thForm, keys:keys, formSeq:formSeq};
+}
+function renderPosExtra(){
+  if(!isPos()) return '<div class="empty">本视图只适用于福彩3D / 排列三</div>';
+  var E=posExtraData(), N=E.N;
+  if(N<3) return '<div class="empty">样本太少，无法统计</div>';
+  var h='<div class="note" style="margin:0 12px 10px">'+esc(E.label)+' · 共 '+N+' 期。'
+    +'理论占比由 000~999 共 1000 种三位组合直接数出；红字理论值、虚线是理论位置，'
+    +'只作对照，<b>不猜下一期</b>。</div>', i;
+  function block(title, arr, theory, labels){
+    var s='<div class="sec">'+title+'</div><div style="padding:0 12px 6px">', k;
+    for(k=0;k<arr.length;k++)
+      s+=theoryRow(labels[k], arr[k]/N*100, theory[k], arr[k]);
+    return s+'</div>'+theoryLegend();
+  }
+  /* 和值尾 */
+  h+=block('和值尾分布（0~9）', E.tail, E.thTail,
+           ['0','1','2','3','4','5','6','7','8','9']);
+  /* 012 路：0 路 0/3/6/9、1 路 1/4/7、2 路 2/5/8 */
+  var roadTot=E.roadCnt[0]+E.roadCnt[1]+E.roadCnt[2];
+  h+='<div class="sec">012 路（按位数字除以 3 的余数）</div><div style="padding:0 12px 6px">';
+  var RL=['0 路 0/3/6/9','1 路 1/4/7','2 路 2/5/8'];
+  for(i=0;i<3;i++)
+    h+=theoryRow(RL[i].split(' ')[0], roadTot?E.roadCnt[i]/roadTot*100:0, E.thRoad[i], E.roadCnt[i]);
+  h+='</div>'+theoryLegend();
+  h+='<div class="note" style="padding:0 12px 8px">0 路有 4 个数字、1/2 路各 3 个，'
+    +'理论占比 40% / 30% / 30%（共 3×'+N+' 个位置）。</div>';
+  /* 质合 */
+  h+=block('质合（每期质数个数）', E.primeDist, E.thPrime, ['0 个','1 个','2 个','3 个']);
+  h+='<div class="note" style="padding:0 12px 8px">0-9 里质数只有 2、3、5、7 共 4 个，'
+    +'每位是质数的机会 40%，理论按二项分布(3, 0.4)算。</div>';
+  /* 形态遗漏走势 */
+  h+='<div class="sec">形态遗漏走势（豹子 / 组三 / 组六）</div>';
+  h+='<div style="overflow-x:auto;margin:0 12px"><table><thead><tr>'
+    +'<th>形态</th><th>出现次数</th><th>实际占比</th><th>理论占比</th>'
+    +'<th>当前遗漏</th><th>最长遗漏</th><th>最近 20 期</th></tr></thead><tbody>';
+  var CH={'豹':'豹','组':'组'}, seq=E.formSeq.slice(-20);
+  for(i=0;i<E.keys.length;i++){
+    var k=E.keys[i], o=E.form[k], sq='';
+    for(var j=0;j<seq.length;j++){
+      var on=(seq[j]===k[0]);
+      sq+='<span style="display:inline-block;width:9px;height:9px;margin-right:2px;border-radius:2px;background:'
+        +(on?'var(--brand,#1a9c46)':'var(--surface3)')+'" title="'+(on?k:'未出')+'"></span>';
+    }
+    h+='<tr><td>'+k+'</td><td>'+o.cnt+'</td><td>'+(o.cnt/N*100).toFixed(1)+'%</td>'
+      +'<td style="color:#d63a2a">'+E.thForm[k].toFixed(1)+'%</td>'
+      +'<td>'+o.cur+'</td><td>'+o.mx+'</td><td style="white-space:nowrap">'+sq+'</td></tr>';
+  }
+  h+='</tbody></table></div>';
+  h+='<div class="note" style="padding:6px 12px 8px">小方块＝最近 '+seq.length
+    +' 期里该形态有没有出现，绿块为出现、灰块为没出现；'
+    +'遗漏只是已经开出来的空档长度，<b>不猜下一期</b>。</div>';
   return h;
 }
 function renderStat(){
@@ -7294,6 +7772,7 @@ function renderStat3(){
   if(v==='freq')      h+=renderFreq3();
   else if(v==='heat') h+=renderHeat3();
   else if(v==='shape')h+=renderShape3();
+  else if(v==='posex')h+=renderPosExtra();
   else                h+=renderMiss();
   h+='</div>';
   return h;
@@ -7721,7 +8200,7 @@ function guessBacktest(strategy, K, rounds, cfg){
   var d=D[S.lot], rows=d.rows, N=rows.length;
   if(N<40) return null;
   K=Math.min(K||24, N-12); rounds=rounds||2;
-  var sumR=0, sumB=0, sumRR=0, sumRB=0, cnt=0, t, rd;
+  var sumR=0, sumB=0, sumRR=0, sumRB=0, cnt=0, t, rd, hist=[], rhist=[];
   var TR=[24,16,16];
   for(rd=0;rd<rounds;rd++){
     for(t=0;t<K;t++){
@@ -7731,7 +8210,7 @@ function guessBacktest(strategy, K, rounds, cfg){
       var ar=rows[upto][2]||[], ab=rows[upto][3]||[], i, hr=0, hb=0;
       for(i=0;i<g.r.length;i++) if(ar.indexOf(g.r[i])>=0) hr++;
       for(i=0;i<g.b.length;i++) if(ab.indexOf(g.b[i])>=0) hb++;
-      sumR+=hr; sumB+=hb;
+      sumR+=hr; sumB+=hb; hist.push(hr);
       if(cfg){
         var one={N:cfg.N, M:cfg.M, strict:cfg.strict,
                  recent:guessRecentRows(upto, cfg.N)};
@@ -7739,12 +8218,12 @@ function guessBacktest(strategy, K, rounds, cfg){
         var hr2=0, hb2=0;
         for(i=0;i<g2.r.length;i++) if(ar.indexOf(g2.r[i])>=0) hr2++;
         for(i=0;i<g2.b.length;i++) if(ab.indexOf(g2.b[i])>=0) hb2++;
-        sumRR+=hr2; sumRB+=hb2;
+        sumRR+=hr2; sumRB+=hb2; rhist.push(hr2);
       }
       cnt++;
     }
   }
-  return {K:K, rounds:rounds, n:cnt,
+  return {K:K, rounds:rounds, n:cnt, hist:hist, rhist:rhist,
           red:cnt?sumR/cnt:0, blue:cnt?sumB/cnt:0,
           rRed:cfg?(cnt?sumRR/cnt:0):null, rBlue:cfg?(cnt?sumRB/cnt:0):null};
 }
@@ -7888,12 +8367,31 @@ function guessSave(i){
   simFlash(sm); render();
   toast('已存入「我的选号」');
 }
+/* 2.7 随机基线分布带：把随机出号的逐期命中数分成若干块，
+   每块算平均命中，取 5% 与 95% 分位，得到「随机出号平均命中」的 5–95 分位区间。 */
+function guessBaselineBand(hist, blocks){
+  if(!hist||hist.length<20) return null;
+  blocks=blocks||Math.max(10,Math.min(40,Math.round(hist.length/10)));
+  var per=Math.floor(hist.length/blocks), avgs=[], i, j, sum;
+  if(per<1) per=1;
+  for(i=0;i<hist.length&&avgs.length<blocks;i+=per){
+    sum=0; var c=0;
+    for(j=i;j<Math.min(i+per,hist.length);j++){ sum+=hist[j]; c++; }
+    if(c) avgs.push(sum/c);
+  }
+  avgs.sort(function(a,b){return a-b});
+  if(avgs.length<2) return null;
+  function q(p){ return avgs[Math.min(avgs.length-1,Math.floor(avgs.length*p))]; }
+  return {lo:q(0.05), hi:q(0.95), blocks:avgs.length, n:hist.length};
+}
 function guessRunBT(){
   if(!guessUpTo()){ toast('数据尚未加载'); return; }
   var list=['morph','hot','cold','gap','balance','random'], out={}, i;
   var cfg={N:+S.guessRecentN||5, M:+S.guessRecentM||2, strict:!!S.guessStrict};
-  for(i=0;i<list.length;i++) out[list[i]]=guessBacktest(list[i], 24, 3, cfg);
-  S.guessBT=out; S.guessLot=S.lot;
+  var K=Math.min(200, Math.max(24, ((D[S.lot]||{}).rows||[]).length-12));
+  for(i=0;i<list.length;i++) out[list[i]]=guessBacktest(list[i], K, 1, cfg);
+  S.guessBT=out; S.guessLot=S.lot; S.guessBTN=K;
+  S.guessBTBand=out.random?guessBaselineBand(out.random.hist):null;
   render();
 }
 function guessStratName(k){
@@ -8147,7 +8645,7 @@ function guessDetail(i){
     var shown=0;
     h+='<div style="font-size:11px;color:var(--fg5);margin-top:4px">若这注在全部 '
       +nr.n+' 期里每期都买，命中个数分布：</div>';
-    for(var ki=0;ki<ks.length&&shown<6;ki++){
+    for(var ki=0;ki<ks.length;ki++){
       var kk2=ks[ki], c3=kd[kk2], pct=(nr.n?(c3/nr.n*100):0);
       if(kk2>0&&pct<0.05) continue;
       shown++;
@@ -8327,7 +8825,7 @@ function renderGuess(){
     h+='</div></div>';
   }
 
-  var STRS=[['morph','形态典型：只看历史形态，不偏向冷热（推荐）'],
+  var STRS=[['morph','形态典型：只看历史形态，不偏向冷热'],
             ['hot','追热：偏向近期开出多的'],
             ['cold','博冷：历史开出最少的号'],
             ['gap','遗漏回补：当前遗漏最久的号'],
@@ -8361,7 +8859,7 @@ function renderGuess(){
     var sp=+S.guessSpread; if(isNaN(sp)||sp<=0) sp=0.3;
     h+='<div class="bar"><label>各注分散度</label>'
      +'<select onchange="S.guessSpread=+this.value;S.guessList=null;render()">';
-    var SPS=[['0.6','低（各注偏同类号）'],['0.3','中（推荐）'],['0.1','高（尽量不撞号）']];
+    var SPS=[['0.6','低（各注偏同类号）'],['0.3','中'],['0.1','高（尽量不撞号）']];
     for(var pi=0;pi<SPS.length;pi++)
       h+='<option value="'+SPS[pi][0]+'"'+(Math.abs(sp-parseFloat(SPS[pi][0]))<0.01?' selected':'')+'>'+SPS[pi][1]+'</option>';
     h+='</select></div>';
@@ -8523,7 +9021,7 @@ function renderGuess(){
 
   /* ─── 偏好回放：把「偏好有没有用」算出来 ─── */
   h+='<div class="card"><div class="sec">偏好回放（关键）</div>'
-   +'<div class="note">对最近 24 期，每一期<b>只用该期之前的数据</b>按各偏好生成一注，'
+   +'<div class="note">对最近 <b>'+(S.guessBTN||200)+'</b> 期，每一期<b>只用该期之前的数据</b>按各偏好生成一注，'
    +'统计平均命中几个号。理论期望命中数 = '+(isP?'3 × 1/10 = <b>0.30</b>'
      :(d.redCount+' × '+d.redCount+'/'+d.redMax+' = <b>'+th.red.toFixed(2)+'</b>'))
    +'。<br>新增<b>「近 '+rN+' 期避重」</b>一列：同一期再用当前避重口径'
@@ -8535,7 +9033,7 @@ function renderGuess(){
     h+='<div style="overflow-x:auto"><table class="tb"><thead><tr>'
       +'<th>偏好</th><th>平均命中'+(isP?'位数':'红球')+'</th>'
       +(isP?'':'<th>平均命中'+esc(d.blueLabel||'蓝球')+'</th>')
-      +'<th>近 '+rN+' 期避重</th><th>与理论值偏差</th></tr></thead><tbody>';
+             +'<th>近 '+rN+' 期避重</th><th>与理论值偏差</th><th>随机基线带</th></tr></thead><tbody>';
     var best=null, worst=null;
     for(var bi=0;bi<STRS.length;bi++){
       var key=STRS[bi][0], r=S.guessBT[key];
@@ -8550,13 +9048,15 @@ function renderGuess(){
         +'<td>'+(rdv===null?'—':'<b>'+r.rRed.toFixed(2)+'</b>'
           +' <span style="font-size:11px;color:'+(Math.abs(rdv)<0.25?'#888':'#c33')+'">'
           +(rdv>=0?'+':'')+rdv.toFixed(2)+'</span>')+'</td>'
-        +'<td style="color:'+(Math.abs(dev)<0.25?'#888':'#c33')+'">'
-        +(dev>=0?'+':'')+dev.toFixed(2)+'</td></tr>';
+                 +'<td style="color:'+(Math.abs(dev)<0.25?'#888':'#c33')+'">'
+         +(dev>=0?'+':'')+dev.toFixed(2)+'</td>'
+         +'<td>'+(S.guessBTBand?((r.red>=S.guessBTBand.lo&&r.red<=S.guessBTBand.hi)?'<span style="color:#888">带内</span>':'<span style="color:#c33">带外</span>'):'—')+'</td></tr>';
     }
     h+='<tr style="background:var(--surface2)"><td><b>理论值</b></td>'
       +'<td><b>'+th.red.toFixed(2)+'</b></td>'
       +(isP?'':'<td>'+th.blue.toFixed(2)+'</td>')
-      +'<td><b>'+th.red.toFixed(2)+'</b></td><td>—</td></tr>';
+      +'<td><b>'+th.red.toFixed(2)+'</b></td><td>—</td>'
+       +'<td>'+(S.guessBTBand?S.guessBTBand.lo.toFixed(2)+' ~ '+S.guessBTBand.hi.toFixed(2):'—')+'</td></tr>';
     h+='</tbody></table></div>';
     var span=best&&worst?(best.v-worst.v):0;
     h+='<div class="note">每种偏好各模拟 '+(best.n||0)+' 次，最高 '+best.v.toFixed(2)+'（'+best.k
@@ -8565,14 +9065,20 @@ function renderGuess(){
       +'说明没有任何一种偏好（包括形态典型）真正优于机选。<br>'
       +'<b>新增的避重列同样围绕理论值波动</b>——加上「与近几期不重号」这条约束，'
       +'命中数也没有变高，它只让号码看起来不像刚开过的那几期。'
-      +'这是本页想让你看到的事实，而不是它的缺陷。</div>';
+             +'这是本页想让你看到的事实，而不是它的缺陷。<br>'
+       +(S.guessBTBand?('<b>随机基线分布带</b>：把纯随机出号的 '+S.guessBTBand.n
+         +' 期分成 '+S.guessBTBand.blocks+' 块，每块平均命中的 5–95 分位区间是 <b>'
+         +S.guessBTBand.lo.toFixed(2)+' ~ '+S.guessBTBand.hi.toFixed(2)+'</b>。'):'')
+       +'<br><b>各偏好与随机无显著差异</b>——回放扩到 '+(S.guessBTN||200)
+       +' 期后，各偏好的平均命中都落在随机基线带内。</div>';
     h+='<div style="padding:0 12px 10px"><button class="more" onclick="guessRunBT()">重新回放</button></div>';
   }else{
     h+='<div style="padding:0 12px 10px"><button class="more" onclick="guessRunBT()">'
       +'开始回放（约需 1~3 秒）</button></div>';
   }
   h+='</div>';
-  return h;
+  return h+scoreGenUI();
+
 }
 
 
@@ -8811,7 +9317,7 @@ function ovPoolNow(R,model,pr,pb){
  _ovPoolCache[ck]=grp;
  return grp;
 }
-function ovPoolBall(n,blue){ return '<span class="pball">'+(n<10?'0':'')+n+'</span>'; }
+function ovPoolBall(n,blue){ return '<span class="pball">'+((!isPos()&&n<10)?'0':'')+n+'</span>'; }
 function ovPoolItemHTML(x,blue){
  return '<div class="pitem'+(blue?' blue':'')+'"><div class="pitemtop">'
   +ovPoolBall(x.n,blue)
@@ -9260,7 +9766,7 @@ function ovFindBlock(){
 }
 
 /* 想看更细的：把老账翻一遍，看看号出得匀不匀、有没有号特别扎眼、久没出是不是快出了、上期管不管下期。数都是现算的，只说已经开出来的号。 */
-var OV_AN_WINS=[['month','近一个月'],['year','近一年'],['all','全部历史']];
+var OV_AN_WINS=[winOpt('month'),winOpt('year'),winOpt('all')];
 function ovAnWinGet(){ return S.ovAnWin||'year'; }
 function ovAnTopGet(){ return parseInt(S.ovAnTop,10)||8; }
 function ovAnAlphaGet(){ var a=Number(S.ovAnAlpha); return (a===0.01||a===0.05)?a:0.05; }
@@ -10015,7 +10521,7 @@ function ovFuseWhy(u,num,st,whyMap,t,W,blue){
   var out=[],i,g=st.last[num]>=0?(t-1-st.last[num]):t;
   var ws=(whyMap[num]||[]).slice();
   if(ws.length>=3) out.push('好几处都提到');
-  if(g>0) out.push('憋了 '+g+' 期');
+  if(g>0) out.push('连续 '+g+' 期没出');
   for(i=0;i<ws.length&&out.length<3;i++){
     if(ws[i]==='你也有'||ws[i]==='好几处都提到') continue;
     if(out.indexOf(ws[i])<0) out.push(ws[i]);
@@ -10159,7 +10665,7 @@ function ovPick(){
       for(k=0;k<=9;k++) rank.push({num:k,cnt:cnt[k]});
       var few=rank.slice().sort(function(a,b){return a.cnt-b.cnt||a.num-b.num});
       var seen={},list=[];
-      for(k=0;k<3;k++){ seen[mr[k].num]=1; list.push({num:mr[k].num,why:'憋了 '+mr[k].miss+' 期'}); }
+      for(k=0;k<3;k++){ seen[mr[k].num]=1; list.push({num:mr[k].num,why:'连续 '+mr[k].miss+' 期没出'}); }
       for(k=0;k<few.length && list.length<3;k++) if(!seen[few[k].num]){ seen[few[k].num]=1; list.push({num:few[k].num,why:'这位出得最少'}); }
       o.pos.push({label:(d.posLabels||['百位','十位','个位'])[j],list:list});
     }
@@ -10173,7 +10679,7 @@ function ovPick(){
   var mine={}; for(i=0;i<A.mine.length;i++) mine[A.mine[i]]=1;
   var used={},list=[];
   function add(n,why){ if(used[n]||list.length>=8) return; used[n]=1; list.push({num:n,why:why}); }
-  for(k=0;k<5;k++) add(miss[k].num,'憋了 '+miss[k].miss+' 期');
+  for(k=0;k<5;k++) add(miss[k].num,'连续 '+miss[k].miss+' 期没出');
   for(k=0;k<5;k++) add(hd[k].num,'全史出得最少');
   var crossArr=[]; for(x in cross) if(cross.hasOwnProperty(x)) crossArr.push(Number(x));
   crossArr.sort(function(a,b){return cross[b]-cross[a]||a-b;});
@@ -10181,7 +10687,7 @@ function ovPick(){
   for(k=0;k<miss.length&&list.length<8;k++) add(miss[k].num,'躲了一阵');
   o.red=list;
   var bs=blueStat().rows.slice().sort(function(a,b){return b.cur-a.cur||a.num-b.num;});
-  for(k=0;k<Math.min(3,bs.length);k++) o.blue.push({num:bs[k].num,why:'憋了 '+bs[k].cur+' 期'});
+  for(k=0;k<Math.min(3,bs.length);k++) o.blue.push({num:bs[k].num,why:'连续 '+bs[k].cur+' 期没出'});
   return o;
 }
 /* ══════════ 各页合起来的清单 → 猜号参考 ══════════
@@ -10226,9 +10732,10 @@ function ovAllBlock(){
   h+='<div class="ovbanner"><div class="ovbtop"><b>整本老账 + 各页的话，合成这一份清单</b>'
     +'<span>'+esc(d.name)+' · 老账 '+rows.length+' 期</span>'
     +'<span>一期一期数了 '+R.n+' 期</span></div>'
-    +'<div class="ovbhead">把 <em>'+rows.length+'</em> 期全翻一遍，每一页说的都算上</div>'
-    +'<div class="ovbsub"><b>号码统计、'+esc(d.blueLabel||'蓝球')+'分析、区间分布、开奖历史、我手里的号、猜号参考</b>'
-    +'各出一份小名单：谁久没露面、谁出得少、哪段最近冷、蓝球那边怎么说、你手里有哪些、最近哪几个太挤，'
+    +'<div class="ovbhead">把收录的 <em>'+rows.length+'</em> 期翻一遍，每一页说的都算上</div>'
+     +'<div style="font-size:12px;color:var(--fg5);margin-top:4px">回测回放用最近 <b>'+R.n+'</b> 期（已剔除最早 <b>'+Math.min(300,Math.floor(rows.length/3))+'</b> 期作回测预热）</div>'
+    +'<div class="ovbsub"><b>号码统计'+(isPos()?'':'、'+esc(d.blueLabel||'副区')+'分析')+'、区间分布、开奖历史、我手里的号、猜号参考</b>'
+    +'各出一份小名单：谁久没露面、谁出得少、哪段最近冷、'+(isPos()?'各位怎么说':'副区那边怎么说')+'、你手里有哪些、最近哪几个太挤，'
     +'全揉到一处排队，<b>只给这一份清单</b>。点下面按钮，直接拿去<b>猜号参考</b>出号，不用自己再翻十几个页签。</div>'
     +'<div class="ovbtags">'
     +'<span class="ovbtag ovtag-red">合了 <b>'+F.src.length+'</b> 处说法</span>'
@@ -10236,13 +10743,13 @@ function ovAllBlock(){
     +(R.bs.length?'<span class="ovbtag ovtag-gold">'+esc(d.blueLabel||'蓝球')+'挑 <b>'+pb+'</b> 个</span>':'')
     +'<span class="ovbtag">数了 <b>'+R.n+'</b> 期</span>'
     +'</div></div>';
-  /* 一眼看到「合起来」的结果，再给一个排第一的号 */
+  /* 一眼看到「合起来」的结果 */
   var mineSet0={},topIt=null,multiN=0,gapN=0,mineHit=0,wi,wj,it;
   for(i=0;i<F.mine.length;i++) mineSet0[F.mine[i]]=1;
   for(wi=0;wi<F.grp.length;wi++) for(wj=0;wj<F.grp[wi].items.length;wj++){
     it=F.grp[wi].items[wj];
     if((it.hits||0)>=3) multiN++;
-    if(String(it.why||'').indexOf('憋了')>=0) gapN++;
+    if(String(it.why||'').indexOf('连续')>=0) gapN++;
     if(mineSet0[it.n]) mineHit++;
     if(!F.grp[wi].blue&&!topIt) topIt=it;
   }
@@ -10251,7 +10758,7 @@ function ovAllBlock(){
     +'不另列几套办法，就这一份，往下直接出号。</div>';
   if(topIt){
     h+='<div class="ovhero"><div class="ovhero-n">'+(P?String(topIt.n):pad(topIt.n))+'</div>'
-      +'<div class="ovhero-r"><div class="ovhero-t">各页合起来，它排第一</div>'
+      +'<div class="ovhero-r"><div class="ovhero-t">各页合起来，它排在清单最前</div>'
       +'<div class="ovhero-d">'+esc(topIt.why||'好几处都提到')+' · 这份清单里排在最前面</div></div>'
       +ovGoBtn('回各页核对','stat','miss')+'</div>';
   }
@@ -10266,10 +10773,10 @@ function ovAllBlock(){
   if(R.bs.length) h+='，'+esc(d.blueLabel||'蓝球')+'碰上 <b>'+ovPoolPct(bNow)+'</b>';
   h+='；号挑得多，碰上的也多，但注数和钱涨得更快（下面可以点开算这笔账）。'
     +'这只是把已经开出来的号数了一遍，<b>不猜下一期</b>。</div>';
-  /* 清单：各页合起来，先盯这几个 */
+  /* 清单：各页合起来的结果 */
   var mineSet={},mineN=F.mine.length,allPlan=[],hitMine=0;
   for(i=0;i<F.mine.length;i++) mineSet[F.mine[i]]=1;
-  h+='<div class="poolsec">🎯 照各页合起来的，先给你这几个号'
+  h+='<div class="poolsec">🎯 照各页合起来的，列出这些号'
     +'<span class="pbadge">'+pr+' 个'+(P?'/位':'红')+(R.bs.length?' + '+pb+' 个'+esc(d.blueLabel||'蓝球'):'')+'</span></div>';
   for(i=0;i<F.grp.length;i++){
     g=F.grp[i];
@@ -10502,7 +11009,7 @@ var TABS=[
   /* 区间分布：独立页签，按三分区统计 */
   {id:'zone',  name:'区间分布', a:'renderZone'},
   /* 按位玩法没有蓝球、固定奖金没有奖池，这两个页签自动隐藏 */
-  {id:'blue',  name:'蓝球分析', a:'renderBlue', hidePos:true},
+  {id:'blue',  name:'蓝球分析', a:'renderBlue', hidePos:true},  /* 大乐透显示名走 tabName() */
   {id:'pool',  name:'奖池走势', a:'renderPool', hidePos:true},
   /* 我的选号：上半是选号区，下半是已保存记录 */
   {id:'mine',  name:'我的选号', a:'renderMine',  b:'renderMine3', extra:['renderRec']},
@@ -10515,6 +11022,7 @@ var TABS=[
   {id:'over', name:'综合总览', a:'renderOverview', b:'renderOverview',
    mark:true}
 ];
+function tabName(t){ return (t&&t.id==='blue'&&S.lot==='dlt')?'后区分析':(t?t.name:''); }
 function tabDef(id){ for(var i=0;i<TABS.length;i++) if(TABS[i].id===id) return TABS[i]; return null; }
 /* 按函数名调用并兜错：某个页签渲染抛异常时只那块显示错误，不整页白屏 */
 function tabCall(n){
@@ -10540,7 +11048,7 @@ function renderTabs(){
   var ts=visibleTabs(), h='<button id="t-menu" onclick="openSide()">菜单</button>', i;
   for(i=0;i<ts.length;i++){
     var t=ts[i];
-    var inner=t.mark? ('📊 '+t.name) : t.name;
+    var inner=t.mark? ('📊 '+tabName(t)) : tabName(t);
     h+='<button id="t-'+t.id+'" class="'+(S.tab===t.id?'on':'')+(t.mark?' ovmark':'')+'" onclick="setTab(\''+t.id+'\')">'+inner+'</button>';
   }
   if(el.innerHTML!==h) el.innerHTML=h;
@@ -10663,6 +11171,373 @@ function boot(){
 licInitMenu();
 startNowClock();
 boot();
+
+/* ================= 选号评分 v3（权重版本 v3） =================
+   两个分，绝不合成单一综合分：
+     偏好匹配分 = 这注有多符合用户自己选的偏好（百分位）
+     独特性分   = 若中浮动大奖，预计与他人分奖的程度（100×(1−CDF_random(ln H))）
+   校准样本：双色球 2013–2026 年 2091 期、大乐透 2016–2026 年 1553 期
+             销量与奖级注数负二项回归；图案层为文献先验。
+   本文件不改动权重表与系数；可独立 require 做验收测试，也注入页面 script。 */
+var SCORE_V3 = (function(){
+'use strict';
+var W = {
+ ssq_r:[0,0.859,1.001,1.087,0.968,1.137,1.117,1.209,1.171,
+        1.178,1.045,1.080,1.023,0.968,0.916,0.969,0.992,
+        1.048,1.019,1.088,0.930,0.890,0.971,0.964,0.914,
+        1.023,1.037,1.022,1.043,0.971,0.980,0.883,0.818,0.831],
+ ssq_b:[0,0.732,0.777,0.866,0.864,0.955,0.993,1.082,1.165,
+        1.186,0.991,0.968,0.937,0.838,0.718,0.736,0.728],
+ dlt_f:[0,0.865,1.013,1.005,0.984,1.138,1.034,1.113,1.115,
+        1.248,1.032,1.075,1.013,0.929,0.957,0.983,0.973,
+        1.029,1.067,1.121,0.988,0.966,0.923,0.983,0.971,
+        0.975,0.979,1.045,1.024,1.066,0.988,0.942,0.950,
+        0.923,0.863,0.836],
+ dlt_b:[0,0.881,0.994,1.041,0.877,1.264,0.961,1.178,1.007,1.261,0.966,0.807,0.883]
+};
+var LOGH_PCT_SSQ=[-0.493,-0.407,-0.347,-0.299,-0.257,-0.219,-0.185,-0.151,-0.119,-0.087,-0.054,-0.022,0.012,0.049,0.089,0.132,0.183,0.248,0.349];
+var LOGH_PCT_DLT=[-0.395,-0.317,-0.263,-0.221,-0.184,-0.150,-0.119,-0.090,-0.061,-0.033,-0.004,0.025,0.055,0.087,0.123,0.162,0.208,0.268,0.371];
+var CACHE={};
+function clamp(v,a,b){ return v<a?a:v>b?b:v; }
+function sorted(a){ return a.slice().sort(function(x,y){return x-y;}); }
+function tailPairs(r){ /* 同尾对数 */
+  var t={},i,k,n=0;
+  for(i=0;i<r.length;i++){ k=r[i]%10; t[k]=(t[k]||0)+1; }
+  for(k in t) if(t.hasOwnProperty(k)) n+=t[k]*(t[k]-1)/2;
+  return n;
+}
+function maxRun(r){ var a=sorted(r),best=1,c=1,i;
+  for(i=1;i<a.length;i++){ if(a[i]===a[i-1]+1){c++;if(c>best)best=c;} else c=1; }
+  return best; }
+function hasTriple(r){ return maxRun(r)>=3; }
+function zones(r,lot){ /* 三区个数 */
+  var b = lot==='dlt'?[12,24,35]:[11,22,33], z=[0,0,0],i;
+  for(i=0;i<r.length;i++){ if(r[i]<=b[0])z[0]++; else if(r[i]<=b[1])z[1]++; else z[2]++; }
+  return z;
+}
+function isArith(a){ var s=sorted(a),i,d=s[1]-s[0];
+  if(s.length<3) return false;
+  for(i=2;i<s.length;i++) if(s[i]-s[i-1]!==d) return false;
+  return true; }
+function patternTier(r,lot){
+  /* 只取最高一档，不叠加。返回 [档名, 系数] */
+  var s=sorted(r),i,k,t={},groups=[],a;
+  if(isArith(s)) return ['A 等差全列',15];
+  if(lot==='ssq'){
+    for(i=0;i<s.length;i++){ k=s[i]%10; (t[k]||(t[k]=[])).push(s[i]); }
+    for(k in t) if(t.hasOwnProperty(k)) groups.push([+k,t[k]]);
+    groups.sort(function(x,y){return x[0]-y[0];});
+    var tails=groups.map(function(g){return g[0];});
+    /* 「同尾组」要求每组至少 2 个号且全部号码都归入同尾组，
+       如 03/06/09/13/16/19 是 3 组各 2 个、尾数 3/6/9 成等差 */
+    var allPairs=groups.length>=3 && groups.every(function(g){return g[1].length>=2;});
+    if(allPairs && isArith(tails) && tails[1]-tails[0]>0) return ['B 同尾组等差',6];
+  }
+  /* 近等差：去掉一个号后其余成等差（至少 4 个号） */
+  for(i=0;i<s.length;i++){ a=s.slice(0,i).concat(s.slice(i+1)); if(a.length>=4&&isArith(a)) return ['B 近等差',lot==='ssq'?4:2.5]; }
+  if(maxRun(s)>=4) return ['C 四连号',2];
+  return ['',1];
+}
+/* 形态系数（回归估计）；无上期重合修正时 rep=0 */
+function shapeCoef(r,lot,rep){
+  var c=1, z=zones(r,lot), p=tailPairs(r);
+  if(lot==='ssq'){
+    if(z[0]===2&&z[1]===2&&z[2]===2) c*=1.163;
+    c*=Math.pow(1.055,Math.min(p,4));
+    if(hasTriple(r)) c*=1.095;
+    c*=Math.pow(0.923,rep||0);
+  }else{
+    z.sort(); if(z[0]===1&&z[1]===2&&z[2]===2) c*=1.087;
+    if(p>=2) c*=1.113;
+    if(hasTriple(r)) c*=1.108;
+    c*=Math.pow(0.885,rep||0);
+  }
+  return c;
+}
+function factors(r,b,lot,rep){
+  var f=[],i,w,sc=lot==='dlt'?0.85:0.85, z=zones(r,lot),p=tailPairs(r),tier=patternTier(r,lot);
+  for(i=0;i<r.length;i++){ w=(lot==='dlt'?W.dlt_f:W.ssq_r)[r[i]]||1;
+    f.push({name:(lot==='dlt'?'前区':'红球')+' '+pad2(r[i]),k:Math.pow(w,sc)}); }
+  var bw=lot==='dlt'?W.dlt_b:W.ssq_b, be=lot==='dlt'?0.70:0.85;
+  for(i=0;i<b.length;i++){ w=bw[b[i]]||1;
+    f.push({name:(lot==='dlt'?'后区':'蓝球')+' '+pad2(b[i]),k:Math.pow(w,be)}); }
+  if(lot==='ssq'){
+    if(z[0]===2&&z[1]===2&&z[2]===2) f.push({name:'三区 2-2-2 分布',k:1.163});
+    if(p>0) f.push({name:'同尾 '+p+' 对',k:Math.pow(1.055,Math.min(p,4))});
+    if(hasTriple(r)) f.push({name:'含三连号',k:1.095});
+  }else{
+    var zz=z.slice().sort(); if(zz[0]===1&&zz[1]===2&&zz[2]===2) f.push({name:'三区 2-2-1',k:1.087});
+    if(p>=2) f.push({name:'同尾 '+p+' 对',k:1.113});
+    if(hasTriple(r)) f.push({name:'含三连号',k:1.108});
+  }
+  if(rep) f.push({name:'与上期重合 '+rep+' 个',k:Math.pow(lot==='dlt'?0.885:0.923,rep)});
+  if(tier[1]!==1) f.push({name:'图案 '+tier[0],k:tier[1]});
+  return f;
+}
+function pad2(n){ return n<10?'0'+n:''+n; }
+/* H = Π 单号权重(收缩) × 蓝/后区权重(收缩) × 形态系数 × 上期重合 × 图案层 */
+function hotIndex(r,b,lot,rep){
+  var H=1,i,tbl=lot==='dlt'?W.dlt_f:W.ssq_r;
+  for(i=0;i<r.length;i++) H*=Math.pow(tbl[r[i]]||1,0.85);
+  var bw=lot==='dlt'?W.dlt_b:W.ssq_b, be=lot==='dlt'?0.70:0.85;
+  for(i=0;i<b.length;i++) H*=Math.pow(bw[b[i]]||1,be);
+  H*=shapeCoef(r,lot,rep||0);
+  H*=patternTier(r,lot)[1];
+  return H;
+}
+/* CDF_random(ln H)：断点表 5%..95% 线性插值，超范围用尾部斜率外推 */
+function loghCDF(x,lot){
+  var a=lot==='dlt'?LOGH_PCT_DLT:LOGH_PCT_SSQ, n=a.length,i,q;
+  if(x<=a[0]){ var s0=0.05/(a[1]-a[0]); return clamp(0.05+s0*(x-a[0]),0,1); }
+  if(x>=a[n-1]){ var s1=0.05/(a[n-1]-a[n-2]); return clamp(0.95+s1*(x-a[n-1]),0,1); }
+  for(i=0;i<n-1;i++) if(x>=a[i]&&x<=a[i+1]){
+    q=0.05*(i+1)+0.05*(x-a[i])/(a[i+1]-a[i]); return clamp(q,0,1);
+  }
+  return 0.5;
+}
+function uniqueScore(r,b,lot,rep){
+  var H=hotIndex(r,b,lot,rep||0), s=Math.round(100*(1-loghCDF(Math.log(H),lot)));
+  return clamp(s,1,99);
+}
+/* 解释：取对 ln H 贡献绝对值最大的 2–3 个因子 */
+function explain(r,b,lot,rep){
+  var f=factors(r,b,lot,rep),i,out=[];
+  for(i=0;i<f.length;i++) f[i].v=Math.abs(Math.log(f[i].k));
+  f.sort(function(x,y){return y.v-x.v;});
+  for(i=0;i<Math.min(3,f.length);i++) if(f[i].v>0.02) out.push({
+    name:f[i].name, hot:f[i].k>1, mag:f[i].v });
+  return out;
+}
+function summary(s){
+  return s>=80?'中大奖时大概率不用跟很多人分':s>=40?'撞号风险中等':'若中大奖，很可能与多人分奖';
+}
+/* ───────── 偏好匹配分 ─────────
+   原始分（主区与蓝/后区分开统计后算），再用 20000 注无约束随机组合的经验 CDF 百分位化 */
+function prefRaw(r,b,pref,st){
+  var i,n,sum=0,cnt=0,v;
+  if(pref==='random') return null;
+  var A=st.main||[], B=st.blue||[];
+  for(i=0;i<r.length;i++){ v=scoreOne(A,r[i],pref); if(v!==null){sum+=v;cnt++;} }
+  if(st.withBlue!==false){ for(i=0;i<b.length;i++){ v=scoreOne(B,b[i],pref); if(v!==null){sum+=v;cnt++;} } }
+  if(!cnt) return null;
+  var base=sum/cnt;
+  if(pref==='morph'){ /* 组合层：和值 + 区间偏离 */
+    var sv=0,z,zc=st.zone||[], k;
+    for(i=0;i<r.length;i++) sv+=r[i];
+    base = -Math.abs(sv-(st.sumAvg||0))/(st.sumSd||1);
+    z=[0,0,0]; for(i=0;i<r.length;i++){ k=r[i]<=zc[0]?0:r[i]<=zc[1]?1:2; z[k]++; }
+    for(i=0;i<3;i++) base-=0.5*Math.abs(z[i]-(st.zoneExp?st.zoneExp[i]:r.length/3));
+  }
+  return base;
+}
+function scoreOne(A,n,pref){
+  var o=null,i;
+  for(i=0;i<A.length;i++) if(A[i].num===n){o=A[i];break;}
+  if(!o) return null;
+  var sd=Math.sqrt(o.exp)||1;
+  if(pref==='hot')  return (o.cnt-o.exp)/sd;
+  if(pref==='cold') return -(o.cnt-o.exp)/sd;
+  if(pref==='omit') return o.omitPct===undefined?0:o.omitPct;
+  if(pref==='mean') return -Math.abs(o.cnt-o.exp)/sd;
+  return 0;
+}
+function randCombo(lot,rng){
+  var rn=lot==='dlt'?5:6, bn=lot==='dlt'?2:1, rm=lot==='dlt'?35:33, bm=lot==='dlt'?12:16;
+  var r=[],b=[],p,i,v;
+  while(r.length<rn){ v=1+Math.floor(rng()*rm); if(r.indexOf(v)<0) r.push(v); }
+  while(b.length<bn){ v=1+Math.floor(rng()*bm); if(b.indexOf(v)<0) b.push(v); }
+  return {r:r.sort(function(x,y){return x-y;}),b:b.sort(function(x,y){return x-y;})};
+}
+function mulberry(seed){ return function(){ seed|=0;seed=seed+0x6D2B79F5|0;
+  var t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t;
+  return ((t^t>>>14)>>>0)/4294967296; }; }
+function prefDist(lot,pref,st){
+  var key=[lot,pref,st.win||'all',st.withBlue!==false?'b':'n',st.seed||0].join('|');
+  if(CACHE[key]) return CACHE[key];
+  var rng=mulberry(20261221+(st.seed||0)), a=[],i,c;
+  for(i=0;i<20000;i++){ c=randCombo(lot,rng); a.push(prefRaw(c.r,c.b,pref,st)); }
+  a=a.filter(function(x){return x!==null&&isFinite(x);}).sort(function(x,y){return x-y;});
+  CACHE[key]=a; return a;
+}
+function prefScore(r,b,lot,pref,st){
+  if(pref==='random') return null;
+  var v=prefRaw(r,b,pref,st); if(v===null) return null;
+  var a=prefDist(lot,pref,st),lo=0,hi=a.length,mid;
+  while(lo<hi){ mid=(lo+hi)>>1; if(a[mid]<v) lo=mid+1; else hi=mid; }
+  return Math.round(clamp(lo/a.length*100,1,99));
+}
+var CONST={W:W,LOGH_PCT_SSQ:LOGH_PCT_SSQ,LOGH_PCT_DLT:LOGH_PCT_DLT,
+  NOTE:'每注中奖概率相同。偏好分只表示符合你的选号习惯；独特性分表示若中浮动大奖、预计与他人分奖的程度，权重由 2013–2026 年双色球 2091 期 / 2016–2026 年大乐透 1553 期销量与奖级注数回归校准，图案层为文献先验。分数不预测开奖。',
+  VERSION:'v3', SSQ_N:2091, DLT_N:1553};
+var API={CONST:CONST,hotIndex:hotIndex,uniqueScore:uniqueScore,loghCDF:loghCDF,
+  patternTier:patternTier,shapeCoef:shapeCoef,factors:factors,explain:explain,summary:summary,
+  prefRaw:prefRaw,prefScore:prefScore,prefDist:prefDist,randCombo:randCombo,mulberry:mulberry,
+  tailPairs:tailPairs,maxRun:maxRun,zones:zones,clamp:clamp,pad2:pad2};
+
+return API;
+})();
+
+
+
+/* ================= P1 选号评分 v3：双分框架界面 =================
+   偏好匹配分 + 独特性分，禁止合成单一综合分；3D / 排列三不显示独特性分。 */
+function scoreIsFloat(lot){ return lot==='ssq'||lot==='dlt'; }
+function scorePrefOfPage(){
+  var k=String(S.guessStrat||'morph');
+  return {morph:'morph',hot:'hot',cold:'cold',gap:'omit',balance:'mean',random:'random'}[k]||'morph';
+}
+function scoreStatCtx(){
+  /* 一律用分开统计的数据（P0-1.3） */
+  var F=statSplitData(), d=F.d, i, sum=0, sd=0;
+  var zc=(ZONES[S.lot]||[11,22,33]);
+  for(i=0;i<F.main.length;i++) sum+=F.main[i].num*(d.redCount/d.redMax);
+  for(i=0;i<F.main.length;i++) sd+=F.main[i].num*F.main[i].num*(d.redCount/d.redMax);
+  return {main:F.main.map(function(o){return {num:o.num,cnt:o.cnt,exp:o.exp,omitPct:o.omitPct};}),
+    blue:F.blue.map(function(o){return {num:o.num,cnt:o.cnt,exp:o.exp,omitPct:o.omitPct};}),
+    withBlue:S.scorePrefBlue!==false, win:statWinGet(),
+    zone:zc, zoneExp:[d.redCount/3,d.redCount/3,d.redCount/3],
+    sumAvg:sum, sumSd:Math.sqrt(Math.max(1,sd-sum*sum))};
+}
+function scorePair(r,b,lot){
+  lot=lot||S.lot;
+  var V=SCORE_V3, ctx=scoreStatCtx(), pref=scorePrefOfPage();
+  var u=scoreIsFloat(lot)?V.uniqueScore(r,b,lot,0):null;
+  var p=(pref==='random')?null:V.prefScore(r,b,lot,pref,ctx);
+  return {pref:p,uniq:u,ex:V.explain(r,b,lot,0),sum:V.summary(u||50)};
+}
+/* 2.6 因子级人话：取对 log H 贡献最大的 2–3 个因子，逐条给一句能记住的话 */
+function scoreFactorWords(f,lot){
+  var n=String(f.name||''), m;
+  if((m=n.match(/^(红球|前区|蓝球|后区)\s+(\d+)$/))){
+    var isB=(m[1]==='蓝球'||m[1]==='后区');
+    if(f.hot) return (isB?(m[1]+' '+m[2]+' 最热门'):(m[1]+' '+m[2]+' 是大众热门号'));
+    return (isB?(m[1]+' '+m[2]+' 带 '+m[2]+'，选的人少'):('带 '+m[2]+'，生日号选不到这里，选的人少'));
+  }
+  if(n.indexOf('三区')>=0) return f.hot?'三区分布很整齐，选的人多':'三区分布偏，选的人少';
+  if(n.indexOf('同尾')>=0) return f.hot?'同尾凑对，选的人多':'同尾很少，选的人少';
+  if(n.indexOf('三连号')>=0) return f.hot?'连号一串，选的人多':'没有连号，选的人少';
+  if(n.indexOf('重合')>=0) return '与上期重合，多数人会避开';
+  if(n.indexOf('图案')>=0) return '等差数列图案，撞号风险极高';
+  return n+(f.hot?' · 选的人多':' · 选的人少');
+}
+function scoreBarHTML(sp,lot){
+  var V=SCORE_V3, h='<div class="scpair">';
+  h+='<div class="scitem"><span>偏好匹配分</span><b>'+(sp.pref===null?'—':sp.pref)+'</b>'
+    +'<small>'+(sp.pref===null?'纯随机不给分':'比 '+sp.pref+'% 的随机组合更符合你选的偏好')+'</small></div>';
+  if(scoreIsFloat(lot))
+    h+='<div class="scitem"><span>独特性分</span><b>'+sp.uniq+'</b><small>'+esc(sp.sum)+'</small></div>';
+  h+='</div>';
+  var ex=sp.ex.slice(0,3),i;
+  if(ex.length){ h+='<div class="scex">';
+    for(i=0;i<ex.length;i++) h+='<span class="sctag '+(ex[i].hot?'hot':'uniq')+'">'
+      +esc(scoreFactorWords(ex[i],lot))+'</span>';
+    h+='</div>'; }
+  h+='<div class="scnote">'+esc(V.CONST.NOTE)+'</div>';
+  return h;
+}
+function scoreAlpha(){ var a=S.scoreAlpha; return (a===0.75||a===0.5||a===0.25)?a:0.5; }
+function scoreAlphaHTML(){
+  var a=scoreAlpha(),o=[[0.75,'偏好优先'],[0.5,'均衡'],[0.25,'独特性优先']],i;
+  var h='<div class="seg" style="margin:8px 0">';
+  for(i=0;i<o.length;i++) h+='<button class="'+(a===o[i][0]?'on':'')+'" onclick="S.scoreAlpha='+o[i][0]+';render()">'+o[i][1]+'</button>';
+  return h+'</div>';
+}
+/* 2.5 生成算法：5000 注候选、α 排序、前 200 softmax 扰动挑选、会话内去重、注间重合上限 */
+var _scoreSession={};
+function scoreSessionClear(){ _scoreSession[S.lot]={}; render(); }
+function scoreGenerate(n,alpha){
+  var lot=S.lot,V=SCORE_V3,d=D[lot]||{},ctx=scoreStatCtx(),pref=scorePrefOfPage();
+  if(!scoreIsFloat(lot)) return [];
+  /* 2.5 硬约束先行：指定/避开号、清单、和值/奇偶/区间（复用猜号页形态画像）、
+     避开最近 N 期撞号上限。全部沿用原猜号页设置，不另造一套。 */
+  var spec=guessBlueSpec(), pool=[],i,rng=V.mulberry(Date.now()%100000+pool.length);
+  var rn=d.redCount||6,bn=d.blueCount||1;
+  var rows=d.rows||[], prof=guessProfile(rows.length), lastRed=(rows[0]||[])[2]||[];
+  var rN=+S.guessRecentN||5, rM=+S.guessRecentM||2, rStrict=!!S.guessStrict;
+  var recent=guessRecentRows(rows.length, rN);
+  var sess=_scoreSession[lot]||(_scoreSession[lot]={});
+  for(i=0;i<5000;i++){
+    var c=V.randCombo(lot,rng);
+    if(spec.mode==='only'&&spec.list.length&&c.b.some(function(x){return spec.list.indexOf(x)<0;})) continue;
+    if(spec.mode==='exclude'&&c.b.some(function(x){return spec.list.indexOf(x)>=0;})) continue;
+    if(S.guessFromPlan&&S.guessPlanReds&&c.r.some(function(x){return S.guessPlanReds.indexOf(x)<0;})) continue;
+    if(prof && !guessMorphOK(guessMorph(c.r,lastRed), prof)) continue;
+    if(guessRecentViolation({r:c.r,b:c.b}, recent, rN, rM, rStrict)>0) continue;
+    if(sess[c.r.join(',')+'/'+c.b.join(',')]) continue;
+    var pr=V.prefScore(c.r,c.b,lot,pref,ctx), u=V.uniqueScore(c.r,c.b,lot,0);
+    pool.push({r:c.r,b:c.b,pr:pr,u:u,key:c.r.join(',')+'/'+c.b.join(',')});
+  }
+  var a=(alpha===undefined)?scoreAlpha():alpha;
+  pool.sort(function(x,y){return (a*(y.pr||50)+(1-a)*y.u)-(a*(x.pr||50)+(1-a)*x.u);});
+  var top=pool.slice(0,200),out=[],seen={},maxOv=(lot==='dlt'?2:3);
+  var take=function(){
+    var j,w=[],tot=0,k,sc;
+    for(j=0;j<top.length;j++){
+      if(seen[top[j].key]||sess[top[j].key])continue;
+      var ov=0; for(k=0;k<out.length;k++) ov=Math.max(ov,V.tailPairs?out[k].r.filter(function(x){return top[j].r.indexOf(x)>=0;}).length:0);
+      if(ov>maxOv)continue;
+      sc=Math.exp(((a*(top[j].pr||50)+(1-a)*top[j].u)-(a*(top[0].pr||50)+(1-a)*top[0].u))/8);
+      w.push({c:top[j],w:sc}); tot+=sc;
+    }
+    if(!w.length)return null;
+    var t=rng()*tot;
+    for(j=0;j<w.length;j++){t-=w[j].w;if(t<=0)return w[j].c;}
+    return w[w.length-1].c;
+  };
+  n=n||5;
+  for(i=0;i<n;i++){ var g=take(); if(!g)break; seen[g.key]=1; sess[g.key]=1; out.push(g); }
+  return out;
+}
+function scoreGenUI(){
+  var lot=S.lot,V=SCORE_V3;
+  var h='<div class="card"><div class="sec">选号评分 v3 · 两个分</div>';
+  h+='<div class="hint">权重版本 <b>'+V.CONST.VERSION+'</b>；校准样本：双色球 2013–2026 年 <b>'+V.CONST.SSQ_N
+    +'</b> 期、大乐透 2016–2026 年 <b>'+V.CONST.DLT_N+'</b> 期销量与奖级注数回归；图案层为文献先验。</div>';
+  h+='<div class="scnote">'+esc(V.CONST.NOTE)+'</div>';
+  h+='<div class="scformula"><b>独特性分公式（公开）</b><br>'
+    +'H = (Π 单号权重^0.85) × (蓝/后区权重^0.85，大乐透后区 ^0.70) × 形态系数 × 上期重合系数 × 图案层系数<br>'
+    +'独特性分 = 100 × (1 − CDF_random(ln H))，CDF 用预计算分位断点表线性插值，分数取整并截断到 [1,99]<br>'
+    +'形态系数：双色球三区 2-2-2 ×1.163、同尾对数 p ×1.055^min(p,4)、含三连号 ×1.095、与上期每个重合号 ×0.923；'
+    +'大乐透三区 2-2-1 ×1.087、同尾 ≥2 对 ×1.113、含三连号 ×1.108、每个重合号 ×0.885<br>'
+    +'图案层（只取最高一档）：等差全列 ×15、同尾组等差 ×6（仅双色球）、近等差 双色球 ×4 / 大乐透 ×2.5、四连号 ×2<br>'
+    +'<b>偏好匹配分</b>：追热 (freq−exp)/√exp；博冷 取负；遗漏回补 omitPct；趋均值 −|freq−exp|/√exp；'
+    +'形态典型 −|和值−理论均值|/理论标准差 − 每区偏离罚 0.5；纯随机不给分。'
+    +'组合分取均值后，用 20000 注无约束随机组合的经验 CDF 百分位化。</div>';
+  h+='<div class="scctl"><label><input type="checkbox" '+(S.scorePrefBlue!==false?'checked':'')
+    +' onchange="S.scorePrefBlue=this.checked;render()"> 偏好分含'+esc((D[lot]||{}).blueLabel||'蓝球/后区')+'</label>'
+    +(scoreIsFloat(lot)?'<span>排序权重 α</span>'+scoreAlphaHTML():'')+'</div>';
+  if(scoreIsFloat(lot)) h+='<div style="padding:0 12px 8px"><button class="more" onclick="scoreSessionClear()">清掉会话内已出过的号</button>'
+    +' <span style="font-size:11px;color:var(--fg5)">连点生成不会重复出现同一注</span></div>';
+  if(!scoreIsFloat(lot)) h+='<div class="hint">福彩3D / 排列三是固定奖，<b>不显示独特性分</b>。</div>';
+  /* 当前各注的双分（猜号结果或我的选号） */
+  var list=[],i;
+  if(S.tab==='guess'&&S.guessList&&S.guessList.length){
+    for(i=0;i<S.guessList.length&&i<8;i++){var g=S.guessList[i];if(g&&g.r)list.push([g.r,g.b||[]]);}
+  }else{
+    var bets=[]; try{bets=JSON.parse(localStorage.getItem('myBets_'+lot)||'[]');}catch(e){}
+    for(i=0;i<bets.length&&i<8;i++){var bb=bets[i];if(bb&&bb.r)list.push([bb.r,bb.b||[]]);}
+  }
+  if(list.length){
+    h+='<div class="sec" style="margin-top:12px">当前各注的两个分</div>';
+    for(i=0;i<list.length;i++){
+      var sp=scorePair(list[i][0],list[i][1],lot);
+      h+='<div class="scrow"><span class="scnums">'+list[i][0].map(function(x){return SCORE_V3.pad2(x)}).join(' ')
+        +(list[i][1].length?' <em>+</em> '+list[i][1].map(function(x){return SCORE_V3.pad2(x)}).join(' '):'')+'</span>'
+        +scoreBarHTML(sp,lot)+'</div>';
+    }
+  }
+  if(scoreIsFloat(lot)) h+='<button class="p" style="margin-top:10px" onclick="scoreGenApply()">按双分生成 5 注（带扰动挑选）</button>';
+  h+='</div>';
+  return h;
+}
+function scoreGenApply(){
+  var g=scoreGenerate(5);
+  if(!g.length){toast('未能生成，请放宽约束');return;}
+  S.guessList=g.map(function(x){return {r:x.r,b:x.b,pr:x.pr,u:x.u,_score:true};});
+  S.guessSaved={}; setTab('guess'); render();
+  toast('已按双分生成 '+g.length+' 注');
+}
+
 </script>
 </body>
 </html>

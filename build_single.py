@@ -11,7 +11,8 @@
 用法:
     python3 build_single.py             # 用已有数据生成（快）
     python3 build_single.py --refresh   # 先重新抓取再生成
-    python3 build_single.py --proxy=URL # 构建期把云函数地址写入产物
+    python3 build_single.py --proxy=URL # 覆盖页面内置的默认云函数地址
+    python3 build_single.py --proxy=off # 关闭内置默认（仅体彩可更新）
 
 云端自动更新：仓库 Secret LOTTERY_PROXY 在 CI 里注入同名环境变量，
 抓取脚本用它转发官方请求，本脚本把它作为构建期常量写入产物。
@@ -98,12 +99,14 @@ def build():
     if not px:
         px = (os.environ.get("LOTTERY_PROXY") or "").strip()
     if px == "off":
-        px = ""
-    html = html.replace("@@PX_BUILTIN@@", px, 1)
+        px = "off"
+    # 未显式注入时保留页面自带的 DEFAULT_PX；注入 off 表示关闭内置
     if px:
-        log("构建期内置云函数: 已配置")
+        html = html.replace("@@PX_BUILTIN@@", px, 1)
+        log("构建期内置云函数: %s" % ("已关闭" if px == "off" else "已覆盖为自定义地址"))
     else:
-        log("构建期内置云函数: 未设置（可用 --proxy=URL 或 LOTTERY_PROXY 注入）")
+        html = html.replace("@@PX_BUILTIN@@", "", 1)
+        log("构建期内置云函数: 沿用页面内置默认（--proxy=URL / LOTTERY_PROXY 可覆盖，off 可关闭）")
 
     payload = {}
     for lot in LOTS:

@@ -67,6 +67,8 @@ Token 只在内存中使用，不写文件、不打印、不进提交信息，�
 ### 1. 云代理地址（默认已内置，Secret 可选）
 
 定时工作流内置了默认云函数地址 `https://1517806777-0ev4r7t333.ap-guangzhou.tencentscf.com`，**不建任何 Secret 也能正常抓取和部署**，不会因「未配置 Secret」而中断。
+> 页面「数据更新」也内置了同一个地址（源码里的 `DEFAULT_PX`），**普通用户打开网址版就能更新福彩数据，不用配 `proxy.json`，也看不到地址输入框**。管理员仍可在本机填自己的地址覆盖；构建时用 `--proxy=off` 可关闭内置默认。三级来源优先级不变：本机 → 站点 `proxy.json` → 内置默认。
+
 
 如需换成自己的云函数，仓库 → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**：
 

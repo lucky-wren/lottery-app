@@ -110,12 +110,14 @@ def build_html():
     if not px:
         px = (os.environ.get("LOTTERY_PROXY") or "").strip()
     if px == "off":
-        px = ""
-    html = html.replace("@@PX_BUILTIN@@", px, 1)
+        px = "off"
+    # 未显式注入时保留页面自带的 DEFAULT_PX；注入 off 表示关闭内置
     if px:
-        log("构建期内置云函数: 已配置")
+        html = html.replace("@@PX_BUILTIN@@", px, 1)
+        log("构建期内置云函数: %s" % ("已关闭" if px == "off" else "已覆盖为自定义地址"))
     else:
-        log("构建期内置云函数: 未设置（可用 --proxy=URL 或 LOTTERY_PROXY 注入）")
+        html = html.replace("@@PX_BUILTIN@@", "", 1)
+        log("构建期内置云函数: 沿用页面内置默认（--proxy=URL / LOTTERY_PROXY 可覆盖，off 可关闭）")
 
     with open(os.path.join(OUT, "index.html"), "w", encoding="utf-8") as f:
         f.write(html)
